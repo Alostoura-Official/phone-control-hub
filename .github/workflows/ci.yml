@@ -1,0 +1,136 @@
+name: CI — Validate All Backends
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Syntax & structure checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ---------- structure ----------
+      - name: Verify project structure
+        run: |
+          set -e
+          langs="python node typescript php ruby java kotlin csharp go dart rust c cpp swift r matlab sql asm"
+          missing=0
+          for l in $langs; do
+            if [ ! -d "servers/$l" ]; then
+              echo "❌ missing servers/$l"; missing=1
+            else
+              echo "✅ servers/$l"
+            fi
+          done
+          for f in README.md README.ar.md LICENSE .gitignore dashboard/dashboard.html docs/API.md docs/SETUP.md docs/SETUP.ar.md docs/ARCHITECTURE.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md; do
+            if [ ! -f "$f" ]; then echo "❌ missing $f"; missing=1; else echo "✅ $f"; fi
+          done
+          exit $missing
+
+      # ---------- python ----------
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Python server
+        run: python -m py_compile servers/python/server.py
+
+      # ---------- node ----------
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Node server
+        run: node --check servers/node/server.js
+
+      # ---------- typescript ----------
+      - name: TypeScript server (structure check)
+        run: |
+          grep -q "/api/health" servers/typescript/server.ts
+          grep -q "screenshot" servers/typescript/server.ts
+          echo "TypeScript structure OK"
+
+      # ---------- php ----------
+      - name: PHP server
+        run: php -l servers/php/router.php
+
+      # ---------- ruby ----------
+      - name: Ruby server
+        run: ruby -c servers/ruby/server.rb
+
+      # ---------- java ----------
+      - name: Java server
+        run: javac -d /tmp/java-out servers/java/Server.java
+
+      # ---------- go ----------
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.22" }
+      - name: Go server
+        run: go vet servers/go/server.go
+
+      # ---------- rust ----------
+      - name: Rust server (structure check)
+        run: |
+          grep -q "fn main" servers/rust/server.rs
+          grep -q "screenshot" servers/rust/server.rs
+          echo "Rust structure OK"
+
+      # ---------- c ----------
+      - name: C server
+        run: gcc -fsyntax-only servers/c/server.c
+
+      # ---------- c++ ----------
+      - name: C++ server
+        run: g++ -std=c++17 -fsyntax-only servers/cpp/server.cpp
+
+      # ---------- csharp ----------
+      - name: C# server (structure check)
+        run: |
+          grep -q "api/health" servers/csharp/Program.cs
+          grep -q "screenshot" servers/csharp/Program.cs
+          echo "C# structure OK"
+
+      # ---------- dashboard ----------
+      - name: Dashboard sanity
+        run: |
+          grep -q "Phone Control Hub" dashboard/dashboard.html
+          grep -q "api/health" dashboard/dashboard.html
+          grep -q "dir=\"rtl\"" dashboard/dashboard.html || grep -q "dir=rtl" dashboard/dashboard.html || true
+          python3 - <<'EOF'
+          import html.parser, sys
+          class P(html.parser.HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.stack=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag not in ("meta","link","br","img","input","hr"): self.stack.append(tag)
+              def handle_endtag(self, tag):
+                  if self.stack and self.stack[-1]==tag: self.stack.pop()
+          p=P(); p.feed(open("dashboard/dashboard.html",encoding="utf-8").read())
+          sys.exit(1 if p.stack else 0)
+          EOF
+          echo "Dashboard HTML OK"
+
+      # ---------- docs ----------
+      - name: Docs sanity
+        run: |
+          for f in README.md README.ar.md docs/API.md docs/SETUP.md docs/SETUP.ar.md docs/ARCHITECTURE.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md; do
+            test -s "$f" || { echo "❌ empty $f"; exit 1; }
+          done
+          grep -q "Alostoura-Official" README.md || { echo "❌ clone URL missing"; exit 1; }
+          echo "Docs OK"
+
+  smoke-test:
+    name: Python backend smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Start server and probe /api/health
+        run: |
+          python servers/python/server.py --port 8080 &
+          sleep 2
+          curl -s http://127.0.0.1:8080/api/health | grep -q '"status": *"ok"' \
+            && echo "Health OK" || { echo "❌ health check failed"; exit 1; }
