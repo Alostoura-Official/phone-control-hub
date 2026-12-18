@@ -1,443 +1,193 @@
-# 📱 Phone Control Hub
+# 📱 Phone Control Hub — عربي
 
-**منصة متعددة اللغات للتحكم وإدارة أجهزة Android**
+<div align="center">
 
-Phone Control Hub هو مشروع متعدد اللغات يهدف إلى توفير منصة مركزية للتحكم في أجهزة Android وإدارتها باستخدام Android Debug Bridge (ADB).
+**منصة متعددة اللغات للتحكم في هواتف Android**
 
-يتضمن المشروع تطبيقات خوادم متعددة، ولوحة تحكم تعمل عبر الويب، بالإضافة إلى ملفات التوثيق والإرشادات اللازمة.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platforms](https://img.shields.io/badge/%D8%A8%D8%A7%D9%83-%D8%A7%D9%86%D8%AF-34d399.svg)](servers/)
+[![Dashboard](https://img.shields.io/badge/%D8%AF%D8%A7%D8%B4%D8%A8%D9%88%D8%B1%D8%AF-8b5cf6.svg)](dashboard/dashboard.html)
+
+**منصة واحدة. لغات متعددة. تحكم موحّد.**
+
+[المميزات](#-المميزات) · [البداية السريعة](#-البداية-السريعة) · [الـ-API](docs/API.md) · [English](README.md)
+
+</div>
 
 ---
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" />
-  <img src="https://img.shields.io/badge/Backend-Multi--Language-blue?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Dashboard-Web-4285F4?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Protocol-ADB-green?style=for-the-badge" />
-</p>
+## 📌 نظرة عامة
 
-## 🇸🇦 اللغة العربية
+**Phone Control Hub** مشروع مفتوح المصدر يوفّر منصة مركزية للتحكم في أجهزة Android وإدارتها عبر **ADB** (Android Debug Bridge)، مع تنفيذات خادم متعددة بنفس العقد الموحّد، ولوحة تحكم ويب عصرية.
+
+> ⚠️ **تنويه:** المشروع مخصص لإدارة أجهزة Android المملوكة لك أو المصرّح لك بإدارتها فقط — لأغراض التطوير والاختبار والتعليم.
+
+---
 
 ## ✨ المميزات
 
-- 📱 إدارة أجهزة Android والتحكم بها باستخدام ADB.
-- 🌐 لوحة تحكم تفاعلية تعمل عبر المتصفح.
-- 🔌 تطبيقات خوادم متعددة بلغات برمجية مختلفة.
-- 💻 دعم 18 مجلدًا لتقنيات ولغات برمجية.
-- 🔄 بنية برمجية مرنة وقابلة للتوسع.
-- 🛠️ سهولة التكامل مع الأدوات والخدمات الإضافية.
-- 📚 توثيق وإرشادات التثبيت والتشغيل.
-- 🔐 إمكانية إضافة المصادقة والتحكم في الصلاحيات.
+- 📱 **إدارة كاملة للجهاز** عبر ADB — الأجهزة، الأوامر النصية (Shell)، النقر، السحب، الأزرار، كتابة النصوص، لقطات الشاشة، إدارة التطبيقات، ومعلومات الجهاز.
+- 🌐 **لوحة تحكم ويب** بواجهة داكنة أنيقة (Glassmorphism) تدعم **العربية والإنجليزية** مع قائمة أجهزة حيّة وأزرار تحكم فورية.
+- 🔌 **18 تنفيذًا خلفيًا** بنفس الـ REST API الموحّد — Python و JavaScript و TypeScript و PHP و Ruby و Java و Kotlin و C# و Go و Dart وغيرها.
+- 🛠️ **Core API** للغات منخفضة المستوى (C, C++, Rust, Swift, R, MATLAB, Assembly) — أدوات تحكم قابلة للتنفيذ وموثّقة بالكامل.
+- 🔄 **معمارية معيارية قابلة للتوسّع** — استجابات JSON موحّدة تجعل كل خادم بديلًا مباشرًا للآخر.
+- 📚 **توثيق شامل** — مرجع REST API كامل، أدلة تثبيت بالعربية والإنجليزية، سياسة أمان، ودليل مساهمة.
+- 🔐 **أمان أولًا** — مصادقة بالتوكن، عنوان ربط اختياري، وقائمة تحقق موثّقة لتأمين النشر.
 
-## 🧰 اللغات والتقنيات المدعومة
+## 🧰 اللغات المدعومة
 
-| اللغة | المجلد | الملف الرئيسي |
-|---|---|---|
-| Python | `servers/python/` | `server.py` |
-| JavaScript (Node.js) | `servers/node/` | `server.js` |
-| TypeScript | `servers/typescript/` | `server.ts` |
-| PHP | `servers/php/` | `router.php` |
-| Ruby | `servers/ruby/` | `server.rb` |
-| Java | `servers/java/` | `Server.java` |
-| Kotlin | `servers/kotlin/` | `server.kt` |
-| C# | `servers/csharp/` | `Program.cs` |
-| Go | `servers/go/` | `server.go` |
-| Dart | `servers/dart/` | `server.dart` |
-| Rust | `servers/rust/` | `server.rs` |
-| C | `servers/c/` | `server.c` |
-| C++ | `servers/cpp/` | `server.cpp` |
-| Swift | `servers/swift/` | `server.swift` |
-| R | `servers/r/` | `control.R` |
-| MATLAB | `servers/matlab/` | `adb_control.m` |
-| SQL | `servers/sql/` | `schema.sql` |
-| Assembly | `servers/asm/` | `adbasm.asm` |
+| # | اللغة | المجلد | الملف الرئيسي | مستوى الـ API |
+|---|---|---|---|---|
+| 1 | Python | `servers/python/` | `server.py` | REST API كامل |
+| 2 | JavaScript | `servers/node/` | `server.js` | REST API كامل |
+| 3 | TypeScript | `servers/typescript/` | `server.ts` | REST API كامل |
+| 4 | PHP | `servers/php/` | `router.php` | REST API كامل |
+| 5 | Ruby | `servers/ruby/` | `server.rb` | REST API كامل |
+| 6 | Java | `servers/java/` | `Server.java` | REST API كامل |
+| 7 | Kotlin | `servers/kotlin/` | `server.kt` | REST API كامل |
+| 8 | C# | `servers/csharp/` | `Program.cs` | REST API كامل |
+| 9 | Go | `servers/go/` | `server.go` | REST API كامل |
+| 10 | Dart | `servers/dart/` | `server.dart` | REST API كامل |
+| 11 | Rust | `servers/rust/` | `server.rs` | Core API (سطر أوامر) |
+| 12 | C | `servers/c/` | `server.c` | Core API (سطر أوامر) |
+| 13 | C++ | `servers/cpp/` | `server.cpp` | Core API (سطر أوامر) |
+| 14 | Swift | `servers/swift/` | `server.swift` | Core API (سطر أوامر) |
+| 15 | R | `servers/r/` | `control.R` | Core API (سطر أوامر) |
+| 16 | MATLAB | `servers/matlab/` | `adb_control.m` | Core API (سطر أوامر) |
+| 17 | SQL | `servers/sql/` | `schema.sql` | مخطط تدقيق |
+| 18 | Assembly | `servers/asm/` | `adbasm.asm` | Core API (مرجعي) |
+
+> **REST API كامل** = جميع نقاط النهاية الـ 16 الموثّقة في [docs/API.md](docs/API.md).
+> **Core API** = نفس الأوامر كأداة قابلة للتنفيذ: `devices`, `shell`, `tap`, `swipe`, `key`, `text`, `screenshot`, `apps`, `info`.
 
 ## 📂 هيكل المشروع
 
 ```text
-📱 phone-control-hub/
+phone-control-hub/
 │
-├── 📖 README.md
-├── ⚖️ LICENSE
-├── 🚫 .gitignore
+├── README.md / README.ar.md  ← التوثيق (إنجليزي / عربي)
+├── LICENSE                    ← ترخيص MIT
 │
-├── 📂 dashboard/
-│   └── 🌐 dashboard.html
+├── dashboard/
+│   └── dashboard.html         ← لوحة التحكم (عربي/إنجليزي)
 │
-├── 📂 servers/
-│   │
-│   ├── 📂 python/
-│   │   ├── 🐍 server.py
-│   │   └── 📦 requirements.txt
-│   │
-│   ├── 📂 node/
-│   │   ├── 🟢 server.js
-│   │   └── 📦 package.json
-│   │
-│   ├── 📂 typescript/
-│   │   ├── 🔷 server.ts
-│   │   └── ⚙️ tsconfig.json
-│   │
-│   ├── 📂 php/
-│   │   └── 🐘 router.php
-│   │
-│   ├── 📂 ruby/
-│   │   └── 💎 server.rb
-│   │
-│   ├── 📂 java/
-│   │   └── ☕ Server.java
-│   │
-│   ├── 📂 kotlin/
-│   │   └── 🟣 server.kt
-│   │
-│   ├── 📂 csharp/
-│   │   ├── 🟦 Program.cs
-│   │   └── ⚙️ PhoneControl.csproj
-│   │
-│   ├── 📂 go/
-│   │   ├── 🐹 server.go
-│   │   └── 📦 go.mod
-│   │
-│   ├── 📂 dart/
-│   │   ├── 🎯 server.dart
-│   │   └── 📦 pubspec.yaml
-│   │
-│   ├── 📂 rust/
-│   │   └── 🦀 server.rs
-│   │
-│   ├── 📂 c/
-│   │   └── 🔵 server.c
-│   │
-│   ├── 📂 cpp/
-│   │   └── 🔷 server.cpp
-│   │
-│   ├── 📂 swift/
-│   │   └── 🍎 server.swift
-│   │
-│   ├── 📂 r/
-│   │   └── 📊 control.R
-│   │
-│   ├── 📂 matlab/
-│   │   └── 🧮 adb_control.m
-│   │
-│   ├── 📂 sql/
-│   │   └── 🗄️ schema.sql
-│   │
-│   └── 📂 asm/
-│       └── ⚡ adbasm.asm
+├── servers/                   ← 18 تنفيذًا خلفيًا
 │
-└── 📂 docs/
-    └── 🖼️ (صور توضيحية اختيارية)
+├── docs/
+│   ├── API.md                 ← مرجع REST API الموحّد
+│   ├── SETUP.md / SETUP.ar.md ← أدلة التثبيت
+│   └── ARCHITECTURE.md        ← نظرة معمارية
+│
+└── .github/                   ← CI + قوالب Issues و PR
 ```
 
 ## ⚙️ المتطلبات
 
-- نظام تشغيل Windows أو Linux أو macOS.
-- تثبيت Android Debug Bridge (ADB).
-- تفعيل USB Debugging على جهاز Android.
-- تثبيت بيئة التشغيل والمترجم المناسب للخادم المختار.
-- اتصال USB أو اتصال ADB عبر الشبكة عند دعمه.
+- Windows أو Linux أو macOS.
+- **ADB** — من [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools).
+- تفعيل **تصحيح USB** على جهاز Android.
+- بيئة تشغيل اللغة التي تختارها (مثل Python 3.8+).
+- اتصال USB أو اتصال ADB شبكي (`adb connect <ip>:<port>`).
 
-## 🚀 البدء والتشغيل
+## 🚀 البداية السريعة
 
 ### 1. استنساخ المشروع
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/phone-control-hub.git
+git clone https://github.com/Alostoura-Official/phone-control-hub.git
 cd phone-control-hub
 ```
 
 ### 2. تثبيت ADB
 
-قم بتثبيت Android SDK Platform Tools، وتأكد من إضافة `adb` إلى متغير PATH.
+حمّل Android SDK Platform Tools وأضف `adb` إلى متغير `PATH`.
 
-التحقق من التثبيت:
+للتحقق:
 
 ```bash
 adb version
 ```
 
-### 3. توصيل جهاز Android
+### 3. توصيل الجهاز
 
-- افتح إعدادات الهاتف.
-- فعّل خيارات المطور.
-- فعّل USB Debugging.
-- صِل الهاتف بالكمبيوتر.
-- وافق على رسالة السماح بتصحيح USB.
-
-عرض الأجهزة المتصلة:
+فعّل **تصحيح USB** (الإعدادات ← خيارات المطوّرين)، وصّل الجهاز، واقبل رسالة التفويض على الشاشة.
 
 ```bash
 adb devices
 ```
 
-### 4. اختيار الخادم
+### 4. تشغيل خادم
 
-اختر التطبيق المناسب للغة البرمجية التي تفضلها من مجلد `servers/`.
+الأسهل — Python (بدون أي مكتبات خارجية):
 
-لكل خادم متطلباته وطريقة تشغيله الخاصة.
+```bash
+python servers/python/server.py --port 8080 --token mysecret
+```
+
+Node.js:
+
+```bash
+node servers/node/server.js --port 8080 --token mysecret
+```
+
+كل الخوادم الكاملة تقبل نفس المعاملات: `--port` و `--host`/`--bind` و `--token`.
 
 ### 5. فتح لوحة التحكم
 
-افتح الملف:
+افتح `dashboard/dashboard.html` في أي متصفح حديث:
 
-```text
-dashboard/dashboard.html
-```
+1. أدخل عنوان الخادم (مثل `http://localhost:8080`).
+2. أدخل التوكن الذي شغّلت به الخادم.
+3. اضغط **اتصال** — ستظهر قائمة الأجهزة تلقائيًا.
 
-اضبط لوحة التحكم للاتصال بعنوان API الخاص بالخادم الذي تم تشغيله.
+> **ملاحظة:** لوحة التحكم تحتاج خادمًا يعمل بنقاط النهاية المتوافقة. ملف HTML وحده لا يوفّر وظائف التحكم.
 
-**ملاحظة:** لوحة التحكم تحتاج إلى خادم يعمل ويوفر واجهات API متوافقة معها. ملف HTML وحده لا يوفر وظائف التحكم في الهاتف.
+## 🔐 الأمان
 
-## 🔐 الأمان والحماية
+- لا تعرض نقطة ADB مفتوحة على الإنترنت عامة أبدًا.
+- شغّل الخادم دائمًا بـ `--token` ولا تضع التوكن في المستودع.
+- اربط الخادم على `127.0.0.1` (الافتراضي) إلا إذا كنت تحتاج وصول الشبكة المحلية.
+- استخدم HTTPS (عبر Proxy عكسي) عند الوصول عن بُعد.
+- التفاصيل الكاملة في [SECURITY.md](SECURITY.md).
 
-الأمان عنصر أساسي في Phone Control Hub.
+## 🛣️ خطة التطوير
 
-- عدم إتاحة ADB للعامة دون حماية.
-- استخدام المصادقة عند الاتصال عن بُعد.
-- تقييد الوصول للأجهزة والشبكات الموثوقة.
-- التحقق من جميع الطلبات والمدخلات.
-- تجنب تنفيذ أوامر Shell عشوائية.
-- استخدام HTTPS عند الاتصال عن بُعد.
-- حفظ مفاتيح API والبيانات السرية خارج ملفات المشروع.
-- السماح بالتحكم في الأجهزة المملوكة لك أو المصرح لك بإدارتها فقط.
+- [x] تنفيذات الخوادم (18 لغة).
+- [x] REST API موحّد.
+- [x] ربط لوحة التحكم بالخوادم.
+- [x] مصادقة بالتوكن.
+- [x] سير عمل CI للتحقق.
+- [ ] مراقبة حالة الأجهزة لحظيًا.
+- [ ] إدارة الملفات (سحب/رفع).
+- [ ] بث مباشر للشاشة.
+- [ ] إجراءات جماعية لعدة أجهزة.
 
-## 📖 التوثيق
+## 🤝 المساهمة
 
-يمكن وضع ملفات التوثيق والصور التوضيحية الإضافية داخل:
+المساهمات مرحّب بها! اقرأ [CONTRIBUTING.md](CONTRIBUTING.md):
 
-```text
-docs/
-```
-
-## 🛣️ خطة التطوير المستقبلية
-
-- [ ] استكمال تطبيقات الخوادم.
-- [ ] إنشاء واجهة REST API موحدة.
-- [ ] ربط لوحة التحكم بالخوادم.
-- [ ] إضافة نظام تسجيل الدخول والمصادقة.
-- [ ] مراقبة حالة الأجهزة.
-- [ ] إدارة الملفات.
-- [ ] إدارة التطبيقات.
-- [ ] التقاط صور الشاشة.
-- [ ] مراقبة الشاشة.
-- [ ] إدارة الأجهزة عن بُعد.
-- [ ] استكمال التوثيق الشامل.
-
-## 🤝 المساهمة في المشروع
-
-نرحب بجميع المساهمات التي تساعد على تطوير المشروع وتحسينه.
-
-1. قم بعمل Fork للمستودع.
-2. أنشئ فرعًا جديدًا للتطوير.
-3. أضف التعديلات المطلوبة.
-4. اختبر التغييرات.
+1. اعمل Fork للمستودع.
+2. أنشئ فرعًا جديدًا.
+3. نفّذ تعديلاتك مع الالتزام بعقد الـ API الموحّد.
+4. اختبر تنفيذك.
 5. أرسل Pull Request.
 
 ## ⚠️ إخلاء المسؤولية
 
-تم تصميم هذا المشروع لأغراض إدارة أجهزة Android المشروعة والتطوير والاختبار والتعليم.
+هذا المشروع مخصص **لإدارة أجهزة Android بشكل مشروع** — للتطوير والاختبار والأغراض التعليمية.
 
-يجب استخدام المشروع فقط مع الأجهزة التي تمتلكها أو لديك تصريح صريح بإدارتها.
+تحكّم فقط في الأجهزة **المملوكة لك** أو التي لديك **تصريح صريح** بإدارتها. المؤلفون غير مسؤولين عن أي سوء استخدام.
 
 ## 📄 الترخيص
 
-يتم توزيع المشروع وفقًا لشروط الترخيص المحددة في ملف `LICENSE`.
+مشروع مرخّص بترخيص **MIT** — راجع ملف [LICENSE](LICENSE).
 
 ---
 
-## 🇬🇧 English
-
-**A Multi-Language Android Phone Control Platform**
-
-Phone Control Hub is a multi-language project designed to provide a centralized platform for Android device control and management using Android Debug Bridge (ADB).
-
-The project includes multiple server implementations, a web-based dashboard, and supporting documentation.
-
-## ✨ Features
-
-- 📱 Android device management through ADB.
-- 🌐 Web-based control dashboard.
-- 🔌 Multiple backend implementations.
-- 💻 Support for 18 programming-language directories.
-- 🔄 Modular and extensible architecture.
-- 🛠️ Easy integration with additional tools.
-- 📚 Documentation and setup instructions.
-- 🔐 Extensible authentication and authorization.
-
-## 🧰 Supported Languages
-
-| Language | Directory | Main File |
-|---|---|---|
-| Python | `servers/python/` | `server.py` |
-| JavaScript (Node.js) | `servers/node/` | `server.js` |
-| TypeScript | `servers/typescript/` | `server.ts` |
-| PHP | `servers/php/` | `router.php` |
-| Ruby | `servers/ruby/` | `server.rb` |
-| Java | `servers/java/` | `Server.java` |
-| Kotlin | `servers/kotlin/` | `server.kt` |
-| C# | `servers/csharp/` | `Program.cs` |
-| Go | `servers/go/` | `server.go` |
-| Dart | `servers/dart/` | `server.dart` |
-| Rust | `servers/rust/` | `server.rs` |
-| C | `servers/c/` | `server.c` |
-| C++ | `servers/cpp/` | `server.cpp` |
-| Swift | `servers/swift/` | `server.swift` |
-| R | `servers/r/` | `control.R` |
-| MATLAB | `servers/matlab/` | `adb_control.m` |
-| SQL | `servers/sql/` | `schema.sql` |
-| Assembly | `servers/asm/` | `adbasm.asm` |
-
-## 📂 Project Structure
-
-```text
-📱 phone-control-hub/
-│
-├── 📖 README.md
-├── ⚖️ LICENSE
-├── 🚫 .gitignore
-│
-├── 📂 dashboard/
-│   └── 🌐 dashboard.html
-│
-├── 📂 servers/
-│   ├── 📂 python/
-│   ├── 📂 node/
-│   ├── 📂 typescript/
-│   ├── 📂 php/
-│   ├── 📂 ruby/
-│   ├── 📂 java/
-│   ├── 📂 kotlin/
-│   ├── 📂 csharp/
-│   ├── 📂 go/
-│   ├── 📂 dart/
-│   ├── 📂 rust/
-│   ├── 📂 c/
-│   ├── 📂 cpp/
-│   ├── 📂 swift/
-│   ├── 📂 r/
-│   ├── 📂 matlab/
-│   ├── 📂 sql/
-│   └── 📂 asm/
-│
-└── 📂 docs/
-```
-
-## ⚙️ Requirements
-
-- Windows, Linux, or macOS.
-- Android Debug Bridge (ADB).
-- USB debugging enabled on the Android device.
-- Appropriate runtime and compiler for the selected backend.
-- USB connection or supported network-based ADB connection.
-
-## 🚀 Getting Started
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/phone-control-hub.git
-cd phone-control-hub
-```
-
-### 2. Install ADB
-
-Install Android SDK Platform Tools and make sure `adb` is available in your system PATH.
-
-Verify installation:
-
-```bash
-adb version
-```
-
-### 3. Connect Your Android Device
-
-Enable USB debugging, connect your device, and authorize the debugging connection.
-
-Check connected devices:
-
-```bash
-adb devices
-```
-
-### 4. Choose a Backend
-
-Select the implementation corresponding to your preferred programming language.
-
-Each backend has its own dependencies and execution instructions.
-
-### 5. Open the Dashboard
-
-Open:
-
-```text
-dashboard/dashboard.html
-```
-
-Configure the dashboard to connect to the corresponding backend endpoint.
-
-**Note:** The dashboard requires a running backend with compatible API endpoints. The HTML interface alone does not provide device-control functionality.
-
-## 🔐 Security
-
-- Never expose an unrestricted ADB endpoint to the public internet.
-- Use authentication for remote access.
-- Restrict access to trusted devices and networks.
-- Validate and sanitize all incoming requests.
-- Avoid executing arbitrary shell commands.
-- Use HTTPS when accessing the platform remotely.
-- Keep credentials and API tokens outside source control.
-
-## 📖 Documentation
-
-Additional documentation and optional screenshots can be stored in:
-
-```text
-docs/
-```
-
-## 🛣️ Roadmap
-
-- [ ] Complete backend implementations.
-- [ ] Unified REST API.
-- [ ] Dashboard and backend integration.
-- [ ] Authentication and authorization.
-- [ ] Device status monitoring.
-- [ ] File management.
-- [ ] Application management.
-- [ ] Screenshot and screen monitoring.
-- [ ] Remote device management.
-- [ ] Comprehensive documentation.
-
-## 🤝 Contributing
-
-Contributions are welcome!
-
-1. Fork the repository.
-2. Create a new branch.
-3. Implement your changes.
-4. Test your implementation.
-5. Submit a Pull Request.
-
-## ⚠️ Disclaimer
-
-This project is intended for legitimate Android device management, development, testing, and educational purposes.
-
-Only control devices that you own or have explicit authorization to manage.
-
-## 📄 License
-
-This project is distributed under the license specified in the `LICENSE` file.
-
----
-
-<p align="center">
+<div align="center">
 
 **تم التطوير ❤️ لخدمة مطوري Android ومحبي التقنية.**
 
-**Developed with ❤️ for Android developers and technology enthusiasts.**
+### 📱 Phone Control Hub — منصة واحدة. لغات متعددة. تحكم موحّد.
 
-### 📱 Phone Control Hub
-
-**One Platform. Multiple Languages. Unified Control.**
-
-</p>
+</div>
