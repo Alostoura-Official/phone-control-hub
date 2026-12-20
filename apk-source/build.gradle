@@ -1,0 +1,4 @@
+// Phone Control Hub — top-level build file
+// NOTE: this file exists for Gradle-based workflows. The bundled
+// tools/build_apk.sh builds the same app WITHOUT Gradle (aapt2 + d8 +
+// apksigner) so no external downloads are required.
