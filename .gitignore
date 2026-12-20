@@ -1,0 +1,15 @@
+# build output
+dist/
+*.apk
+*.keystore
+data/
+recordings/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# misc
+.DS_Store
+*.log
