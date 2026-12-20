@@ -67,37 +67,207 @@
 ## 📂 Project Structure
 
 ```text
-phone-control-hub/
-│
-├── README.md / README.ar.md  ← Documentation (English / Arabic)
-├── LICENSE                    ← MIT License
-│
-├── index.html                 ← 🏠 admin page: fleet overview + quick actions
-├── html2apk.html              ← 📱 HTML→APK builder page
-├── apk-source/                ← Android app template (WebView shell)
-├── tools/build_apk.sh         ← offline APK builder (aapt2+d8+apksigner)
-├── dist/                      ← built APK + keystore (gitignored)
-├── pro/                       ← 🖥️ central engine (v2)
-│   ├── server.py              ← unified v1 API + v2 endpoints + WebSocket
-│   ├── engine/                ← mirroring, registry, stream gateway, orchestrator
-│   └── dashboard/dashboard-pro.html  ← 9-section PRO dashboard (AR/EN)
-│
-├── dashboard/
-│   └── dashboard.html         ← v1 web dashboard (EN/AR)
-│
-├── servers/                   ← 18 v1 backend implementations
-│
-├── tests/
-│   └── run_tests.py           ← 88 checks: v1 regression + v2 engine + APK build
-│
-├── docs/
-│   ├── API.md                 ← Unified v1 REST API reference
-│   ├── PRO_API.md             ← PRO REST + WebSocket reference (EN + AR)
-│   ├── PRO_ROADMAP.md         ← 7-phase status, honestly tracked
-│   ├── SETUP.md / SETUP.ar.md ← Setup guides
-│   └── ARCHITECTURE.md        ← How everything fits together
-│
-└── .github/                   ← CI (incl. test suite) + issue/PR templates
+📱 phone-control-hub/
+├── 📂 .github
+│   ├── 📂 ISSUE_TEMPLATE
+│   │   ├── 📖 bug_report.md
+│   │   └── 📖 feature_request.md
+│   ├── 📂 workflows
+│   │   └── ⚙️ ci.yml
+│   └── 📖 PULL_REQUEST_TEMPLATE.md
+├── 📂 agent
+│   └── 🌐 agent.html
+├── 📂 agent-apk
+│   └── 📂 app
+│       └── 📂 src
+│           └── 📂 main
+│               ├── 📂 java
+│               │   └── 📂 com
+│               │       └── 📂 alostoura
+│               │           └── 📂 phonecontrolhub
+│               │               ├── ☕ AgentService.java
+│               │               └── ☕ MainActivity.java
+│               ├── 📂 res
+│               │   ├── 📂 drawable
+│               │   │   └── 📄 icon_fg.xml
+│               │   ├── 📂 layout
+│               │   │   └── 📄 main.xml
+│               │   ├── 📂 mipmap-anydpi-v26
+│               │   │   └── 📄 ic_launcher.xml
+│               │   ├── 📂 mipmap-hdpi
+│               │   │   ├── 🖼️ ic_launcher.png
+│               │   │   └── 🖼️ ic_launcher_round.png
+│               │   ├── 📂 mipmap-mdpi
+│               │   │   ├── 🖼️ ic_launcher.png
+│               │   │   └── 🖼️ ic_launcher_round.png
+│               │   ├── 📂 mipmap-xhdpi
+│               │   │   ├── 🖼️ ic_launcher.png
+│               │   │   └── 🖼️ ic_launcher_round.png
+│               │   ├── 📂 mipmap-xxhdpi
+│               │   │   ├── 🖼️ ic_launcher.png
+│               │   │   └── 🖼️ ic_launcher_round.png
+│               │   ├── 📂 mipmap-xxxhdpi
+│               │   │   ├── 🖼️ ic_launcher.png
+│               │   │   └── 🖼️ ic_launcher_round.png
+│               │   ├── 📂 values
+│               │   │   ├── 📄 colors.xml
+│               │   │   ├── 📄 strings.xml
+│               │   │   └── 📄 styles.xml
+│               │   ├── 📂 xml
+│               │   │   ├── 📄 agent_service_config.xml
+│               │   │   └── 📄 network_security_config.xml
+│               │   └── 📄 main.xml
+│               └── 📄 AndroidManifest.xml
+├── 📂 apk-source
+│   ├── 📂 app
+│   │   ├── 📂 src
+│   │   │   └── 📂 main
+│   │   │       ├── 📂 java
+│   │   │       │   └── 📂 com
+│   │   │       │       └── 📂 alostoura
+│   │   │       │           └── 📂 phonecontrolhub
+│   │   │       │               └── ☕ MainActivity.java
+│   │   │       ├── 📂 res
+│   │   │       │   ├── 📂 drawable
+│   │   │       │   │   └── 📄 icon_fg.xml
+│   │   │       │   ├── 📂 layout
+│   │   │       │   │   └── 📄 main.xml
+│   │   │       │   ├── 📂 mipmap-anydpi-v26
+│   │   │       │   │   └── 📄 ic_launcher.xml
+│   │   │       │   ├── 📂 mipmap-hdpi
+│   │   │       │   │   ├── 🖼️ ic_launcher.png
+│   │   │       │   │   └── 🖼️ ic_launcher_round.png
+│   │   │       │   ├── 📂 mipmap-mdpi
+│   │   │       │   │   ├── 🖼️ ic_launcher.png
+│   │   │       │   │   └── 🖼️ ic_launcher_round.png
+│   │   │       │   ├── 📂 mipmap-xhdpi
+│   │   │       │   │   ├── 🖼️ ic_launcher.png
+│   │   │       │   │   └── 🖼️ ic_launcher_round.png
+│   │   │       │   ├── 📂 mipmap-xxhdpi
+│   │   │       │   │   ├── 🖼️ ic_launcher.png
+│   │   │       │   │   └── 🖼️ ic_launcher_round.png
+│   │   │       │   ├── 📂 mipmap-xxxhdpi
+│   │   │       │   │   ├── 🖼️ ic_launcher.png
+│   │   │       │   │   └── 🖼️ ic_launcher_round.png
+│   │   │       │   ├── 📂 values
+│   │   │       │   │   ├── 📄 colors.xml
+│   │   │       │   │   ├── 📄 strings.xml
+│   │   │       │   │   └── 📄 styles.xml
+│   │   │       │   └── 📂 xml
+│   │   │       │       └── 📄 network_security_config.xml
+│   │   │       └── 📄 AndroidManifest.xml
+│   │   └── 📄 build.gradle
+│   ├── 📂 gradle
+│   ├── 📄 build.gradle
+│   ├── 📄 gradle.properties
+│   └── 📄 settings.gradle
+├── 📂 assets
+│   └── ⚙️ qr.js
+├── 📂 dashboard
+│   └── 🌐 dashboard.html
+├── 📂 dist
+│   ├── 📄 PhoneControlHub.apk
+│   ├── 📄 PhoneControlHubAgent.apk
+│   └── 📄 release.keystore
+├── 📂 docs
+│   ├── 📂 screenshots
+│   ├── 📖 ANDROID_APP.md
+│   ├── 📖 API.md
+│   ├── 📖 ARCHITECTURE.md
+│   ├── 📖 PRO_API.md
+│   ├── 📖 PRO_ROADMAP.md
+│   ├── 📖 SETUP.ar.md
+│   └── 📖 SETUP.md
+├── 📂 pro
+│   ├── 📂 __pycache__
+│   │   └── 📄 server.cpython-312.pyc
+│   ├── 📂 dashboard
+│   │   └── 🌐 dashboard-pro.html
+│   ├── 📂 engine
+│   │   ├── 🐍 __init__.py
+│   │   ├── 🐍 agent_hub.py
+│   │   ├── 🐍 autoconnect.py
+│   │   ├── 🐍 device_registry.py
+│   │   ├── 🐍 events.py
+│   │   ├── 🐍 mirror_engine.py
+│   │   ├── 🐍 orchestrator.py
+│   │   ├── 🐍 stream_gateway.py
+│   │   └── 🐍 websocket.py
+│   ├── 📖 README.md
+│   └── 🐍 server.py
+├── 📂 release
+│   ├── 📄 PhoneControlHubAgent-v2.1.0.apk
+│   └── 📄 PhoneControlHub-v2.1.0.apk
+├── 📂 servers
+│   ├── 📂 asm
+│   │   ├── ⚡ adbasm.asm
+│   │   └── 📖 README.md
+│   ├── 📂 c
+│   │   ├── 📖 README.md
+│   │   └── 🔵 server.c
+│   ├── 📂 cpp
+│   │   ├── 📖 README.md
+│   │   └── 🔷 server.cpp
+│   ├── 📂 csharp
+│   │   ├── 🟦 Program.cs
+│   │   └── 📖 README.md
+│   ├── 📂 dart
+│   │   ├── 📖 README.md
+│   │   └── 🎯 server.dart
+│   ├── 📂 go
+│   │   ├── 📖 README.md
+│   │   └── 🐹 server.go
+│   ├── 📂 java
+│   │   ├── 📖 README.md
+│   │   └── ☕ Server.java
+│   ├── 📂 kotlin
+│   │   ├── 📖 README.md
+│   │   └── 🟣 server.kt
+│   ├── 📂 matlab
+│   │   ├── 🧮 adb_control.m
+│   │   └── 📖 README.md
+│   ├── 📂 node
+│   │   ├── 📖 README.md
+│   │   └── ⚙️ server.js
+│   ├── 📂 php
+│   │   ├── 📖 README.md
+│   │   └── 🐘 router.php
+│   ├── 📂 python
+│   │   ├── 📖 README.md
+│   │   └── 🐍 server.py
+│   ├── 📂 r
+│   │   ├── 📊 control.R
+│   │   └── 📖 README.md
+│   ├── 📂 ruby
+│   │   ├── 📖 README.md
+│   │   └── 💎 server.rb
+│   ├── 📂 rust
+│   │   ├── 📄 Cargo.toml
+│   │   ├── 📖 README.md
+│   │   └── 🦀 server.rs
+│   ├── 📂 sql
+│   │   ├── 📖 README.md
+│   │   └── 🗄️ schema.sql
+│   ├── 📂 swift
+│   │   ├── 📖 README.md
+│   │   └── 🍎 server.swift
+│   └── 📂 typescript
+│       ├── 📖 README.md
+│       └── 🔷 server.ts
+├── 📂 tests
+│   └── 🐍 run_tests.py
+├── 📂 tools
+│   ├── 📄 build_agent_apk.sh
+│   └── 📄 build_apk.sh
+├── 📄 .gitignore
+├── 📖 CODE_OF_CONDUCT.md
+├── 📖 CONTRIBUTING.md
+├── 🌐 html2apk.html              ← 📱 HTML→APK builder page
+├── 🌐 index.html                 ← 🏠 admin page: fleet overview + quick actions
+├── 📄 LICENSE
+├── 📖 README.ar.md
+├── 📖 README.md
+└── 📖 SECURITY.md
 ```
 
 ## ⚙️ Requirements
