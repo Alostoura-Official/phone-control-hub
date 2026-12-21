@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Phone Control Hub — Agent</string>
-    <string name="agent_service_name">Phone Control Hub Agent</string>
-    <string name="agent_service_desc">يتيح للوحة التحكم تنفيذ النقر والسحب والكتابة والأزرار على هذا الهاتف عبر شبكتك المحلية. يعمل مرة واحدة بعد منح صلاحية الوصول — بدون خيارات المطورين وبدون تصحيح USB.</string>
-</resources>
