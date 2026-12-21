@@ -1,3 +1,0 @@
-// Phone Control Hub — Android app wrapper (settings)
-rootProject.name = "PhoneControlHub"
-include ':app'
