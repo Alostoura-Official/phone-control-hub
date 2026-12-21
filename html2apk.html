@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Control Hub — مولّد تطبيق الأندرويد</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>">
+<style>
+  :root{
+    --bg:#060a13; --bg2:#0a101f;
+    --glass:rgba(255,255,255,.055); --glass2:rgba(255,255,255,.09);
+    --border:rgba(255,255,255,.10);
+    --txt:#e9eef8; --muted:#8b94a8;
+    --acc:#22d3ee; --acc2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+    --r:16px; --r-sm:11px;
+    --font:'Segoe UI','Noto Kufi Arabic','Noto Sans Arabic',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:var(--font);background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;line-height:1.7}
+  .bg{position:fixed;inset:0;z-index:-1;background:
+    radial-gradient(1100px 520px at 88% -8%, rgba(167,139,250,.15), transparent 60%),
+    radial-gradient(900px 460px at -8% 108%, rgba(34,211,238,.12), transparent 60%),
+    linear-gradient(180deg,var(--bg),var(--bg2));}
+  .wrap{max-width:1080px;margin:0 auto;padding:clamp(14px,3vw,30px)}
+
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:16px 22px;border:1px solid var(--border);border-radius:var(--r);
+    background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    position:sticky;top:10px;z-index:60}
+  .logo{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;flex:none;
+    background:linear-gradient(135deg,#22d3ee33,#a78bfa33);border:1px solid var(--border)}
+  .brand{flex:1;min-width:200px}
+  .brand h1{font-size:clamp(1rem,2.4vw,1.3rem);white-space:nowrap}
+  .brand small{display:block;color:var(--muted);font-size:.74rem}
+  .lt{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .lt button{border:none;background:transparent;color:var(--muted);padding:8px 14px;cursor:pointer;font-weight:700;font-size:.8rem;font-family:var(--font)}
+  .lt button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:11px;
+    border:1px solid var(--border);background:var(--glass2);color:var(--txt);cursor:pointer;
+    font-family:var(--font);font-size:.9rem;font-weight:600;transition:.2s;text-decoration:none;white-space:nowrap}
+  .btn:hover{border-color:rgba(34,211,238,.5);transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;color:#fff;
+    box-shadow:0 6px 18px rgba(34,211,238,.25)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.sm{padding:7px 12px;font-size:.78rem;border-radius:9px}
+  input,select{width:100%;padding:10px 13px;border-radius:var(--r-sm);border:1px solid var(--border);
+    background:rgba(0,0,0,.3);color:var(--txt);font-family:var(--font);font-size:.9rem}
+  input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(34,211,238,.14)}
+  label{display:block;font-size:.75rem;color:var(--muted);font-weight:700;margin-bottom:5px}
+  code{background:rgba(0,0,0,.4);padding:2px 7px;border-radius:6px;font-size:.82em;color:#a5f3fc;direction:ltr;display:inline-block}
+
+  .hero{text-align:center;padding:clamp(24px,5vw,48px) 10px 8px}
+  .hero h2{font-size:clamp(1.4rem,4.5vw,2.3rem);font-weight:800;line-height:1.35;
+    background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero p{color:var(--muted);max-width:620px;margin:12px auto 0;font-size:clamp(.88rem,2vw,1rem)}
+
+  .card{background:var(--glass);border:1px solid var(--border);border-radius:var(--r);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    padding:clamp(16px,3vw,26px);margin-bottom:18px}
+  .card h3{font-size:1rem;display:flex;align-items:center;gap:9px;margin-bottom:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .grow{flex:1;min-width:150px}
+  .note{font-size:.78rem;color:var(--muted);margin-top:10px}
+  .grid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+
+  /* steps */
+  .steps{counter-reset:st;display:grid;gap:14px}
+  .step{counter-increment:st;position:relative;padding:16px 18px 16px 64px;
+    border:1px solid var(--border);border-radius:var(--r-sm);background:rgba(0,0,0,.22)}
+  html[dir=rtl] .step{padding:16px 64px 16px 18px}
+  .step::before{content:counter(st);position:absolute;top:16px;inset-inline-start:16px;
+    width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;
+    background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+  .step h4{font-size:.92rem;margin-bottom:8px}
+  .step.done{border-color:rgba(52,211,153,.5)}
+  .step.done::before{content:"✓";background:var(--ok)}
+
+  .bar{height:10px;border-radius:99px;background:rgba(0,0,0,.4);border:1px solid var(--border);overflow:hidden;margin:14px 0 6px}
+  .bar i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .4s}
+
+  pre.log{background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:var(--r-sm);
+    padding:14px;font-size:.78rem;overflow:auto;max-height:300px;min-height:80px;
+    font-family:'Cascadia Code',Consolas,monaco,monospace;color:#a5f3fc;white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left}
+
+  .result{text-align:center;padding:20px}
+  .result .big{font-size:3rem}
+  .dl{margin-top:12px}
+
+  footer{text-align:center;color:var(--muted);font-size:.78rem;padding:30px 10px 20px}
+  footer b{background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);
+    padding:12px 22px;border-radius:14px;background:rgba(10,16,31,.94);border:1px solid var(--border);
+    backdrop-filter:blur(14px);font-size:.85rem;font-weight:600;z-index:99;transition:.35s;max-width:90vw}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  #toast.err{border-color:rgba(248,113,113,.5)}
+  @media(max-width:640px){
+    header{position:static}
+    input,select{font-size:16px}
+  }
+  html[dir=ltr] body{font-family:'Segoe UI',system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap">
+
+  <header>
+    <div class="logo">📦</div>
+    <div class="brand">
+      <h1 data-t="title">مولّد تطبيق الأندرويد</h1>
+      <small data-t="tagline">HTML → APK · حوّل واجهة المشروع إلى تطبيق موقّع</small>
+    </div>
+    <a class="btn sm" href="index.html">🏠 <span data-t="home">الرئيسية</span></a>
+    <div class="lt">
+      <button id="btnAr" class="on">عربي</button>
+      <button id="btnEn">EN</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h2 data-t="heroTitle">حوّل المشروع إلى تطبيق أندرويد</h2>
+    <p data-t="heroSub">صفحة واحدة تولّد APK موقّعًا جاهزًا للتثبيت على أي جهاز أندرويد 7.0+ — الواجهة الكاملة داخل التطبيق.</p>
+  </div>
+
+  <!-- ===== BUILD CONFIG ===== -->
+  <section class="card">
+    <h3>⚙️ <span data-t="cfgTitle">إعدادات التطبيق</span></h3>
+    <div class="grid2">
+      <div><label data-t="lblName">اسم التطبيق</label>
+        <input id="appName" type="text" value="Phone Control Hub" maxlength="30"></div>
+      <div><label data-t="lblId">معرّف الحزمة (Package ID)</label>
+        <input id="appId" type="text" value="com.alostoura.phonecontrolhub" maxlength="60"></div>
+      <div><label data-t="lblVer">الإصدار</label>
+        <input id="appVer" type="text" value="2.0.0" maxlength="12"></div>
+      <div><label data-t="lblUrl">عنوان الخادم الافتراضي (داخل التطبيق)</label>
+        <input id="appUrl" type="text" value="http://192.168.1.10:8080"></div>
+    </div>
+    <p class="note" data-t="cfgNote">الاسم والمعرّف يُطبَّقان عند البناء على الخادم. الحزمة الافتراضية <code>apk-source/</code> موجودة في المستودع ويمكن تعديلها بحرية.</p>
+  </section>
+
+  <!-- ===== BUILD STEPS ===== -->
+  <section class="card">
+    <h3>🔨 <span data-t="buildTitle">خطوات البناء</span></h3>
+
+    <div class="steps">
+      <div class="step" id="st1">
+        <h4 data-t="s1">تجهيز بيئة البناء على الخادم</h4>
+        <div data-t="s1b">يتطلب Android build-tools (aapt2, d8, apksigner, zipalign) و android.jar و javac. مثال ديبيان:
+        </div>
+        <pre class="log" style="margin-top:8px">sudo apt-get install -y openjdk-21-jdk-headless
+# ثم حمّل "Command line tools" أو build-tools r34+ وضعها في PATH
+# أو اضبط متغيرات السكربت:
+export BT_DIR=/path/to/build-tools/34.0.0
+export PLATFORM=/path/to/android-34/android.jar</pre>
+        <button class="btn sm" id="btnCheck" style="margin-top:10px">🔍 <span data-t="check">فحص البيئة الآن (عبر الخادم)</span></button>
+      </div>
+
+      <div class="step" id="st2">
+        <h4 data-t="s2">بناء APK موقّع</h4>
+        <div data-t="s2b">من جذر المستودع على الخادم، أمر واحد يبني ويوقّع:</div>
+        <pre class="log" style="margin-top:8px">bash tools/build_apk.sh dist/PhoneControlHub.apk</pre>
+        <p class="note" data-t="s2note">السكربت يضمّن واجهة الويب (index.html + dashboard) داخل التطبيق كأصول، يبني بـ aapt2+d8، ثم يوقّع بمفتاح يُنشأ تلقائيًا في <code>dist/release.keystore</code>.</p>
+      </div>
+
+      <div class="step" id="st3">
+        <h4 data-t="s3">التثبيت على الجهاز</h4>
+        <div data-t="s3b">بعد البناء، ثبّت مباشرة على أي جهاز متصل:</div>
+        <pre class="log" style="margin-top:8px">adb install -r dist/PhoneControlHub.apk</pre>
+        <p class="note" data-t="s3note">أو انسخ ملف APK إلى الجهاز وثبّته يدويًا (السماح بمصادر غير معروفة). التطبيق يفتح واجهة الإدارة كاملة ويتصل بخادمك على الشبكة.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== BUILD NOW (requires server) ===== -->
+  <section class="card">
+    <h3>🚀 <span data-t="nowTitle">بناء فوري عبر خادم التحكم</span></h3>
+    <p class="note" style="margin:0 0 12px" data-t="nowNote">إذا كان خادم المنصة يعمل على نفس الجهاز الذي تتصفح منه، يمكن تشغيل البناء من هنا مباشرة (يتطلب تشغيل الخادم بأدوات البناء المثبتة).</p>
+    <div class="row">
+      <div class="grow" style="max-width:260px"><label data-t="lblSrv">عنوان الخادم</label>
+        <input id="inUrl" type="text" value="http://localhost:8080"></div>
+      <div class="grow" style="max-width:160px"><label data-t="lblToken">التوكن</label>
+        <input id="inToken" type="password" placeholder="mysecret"></div>
+      <button class="btn primary" id="btnBuild">📦 <span data-t="buildBtn">ابنِ التطبيق الآن</span></button>
+    </div>
+    <div class="bar" id="buildBar" style="display:none"><i></i></div>
+    <pre class="log" id="buildLog" style="display:none">…</pre>
+    <div class="result" id="buildResult" style="display:none">
+      <div class="big">🎉</div>
+      <h4 data-t="done">تم البناء بنجاح!</h4>
+      <p class="note" id="apkPath"></p>
+      <a class="btn primary dl" id="dlLink" href="#" download data-t="dl">⬇️ تنزيل APK</a>
+    </div>
+  </section>
+
+  <!-- ===== CUSTOM TEMPLATE ===== -->
+  <section class="card">
+    <h3>🎨 <span data-t="tplTitle">قالب التطبيق المخصص</span></h3>
+    <div class="grid2">
+      <div>
+        <p class="note" style="margin:0 0 10px" data-t="tplNote">القالب <code>apk-source/</code> مشروع أندرويد مستقل تمامًا:</p>
+        <ul class="note" style="margin:0;padding-inline-start:20px">
+          <li data-t="tpl1">WebView أصلية بدون أي مكتبات خارجية — حجم التطبيق النهائي صغير</li>
+          <li data-t="tpl2">واجهة الويب مضمنة كأصول داخل التطبيق — تعمل حتى بلا إنترنت</li>
+          <li data-t="tpl3">أيقونة متكيفة + أيقونات PNG لكل الكثافات</li>
+          <li data-t="tpl4">سماح HTTP للشبكة المحلية (يُستخدم للاتصال بخادم التحكم)</li>
+          <li data-t="tpl5">زر الرجوع يتنقل داخل الواجهة بدل الخروج</li>
+        </ul>
+      </div>
+      <div>
+        <p class="note" style="margin:0 0 10px" data-t="tree">بنية القالب:</p>
+        <pre class="log" style="max-height:220px">apk-source/
+├── app/
+│   ├── build.gradle
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       ├── java/com/alostoura/
+│       │   └── phonecontrolhub/
+│       │       └── MainActivity.java
+│       └── res/
+│           ├── drawable/icon_fg.xml
+│           ├── layout/main.xml
+│           ├── mipmap-*/ic_launcher*.png
+│           └── values/{strings,styles,colors}.xml
+├── build.gradle · settings.gradle
+└── gradle.properties</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Phone Control Hub</b> · <span data-t="footer">مولّد تطبيق الأندرويد — HTML إلى APK</span> · v2.0.0
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const S = { base: "", token: "" };
+
+/* ---------- i18n ---------- */
+const EN = {
+  title:"Android App Builder", tagline:"HTML → APK · turn the project UI into a signed app",
+  home:"Home",
+  heroTitle:"Turn the project into an Android app",
+  heroSub:"One page that produces a signed APK ready to install on any Android 7.0+ device — the full UI inside the app.",
+  cfgTitle:"App settings",
+  lblName:"App name", lblId:"Package ID", lblVer:"Version", lblUrl:"Default server URL (inside the app)",
+  cfgNote:"Name and ID apply at build time on the server. The template lives in <code>apk-source/</code> and is fully editable.",
+  buildTitle:"Build steps",
+  s1:"Prepare the build environment on the server",
+  s1b:"Requires Android build-tools (aapt2, d8, apksigner, zipalign), android.jar and javac. Debian example:",
+  check:"Check the environment now (via server)",
+  s2:"Build the signed APK",
+  s2b:"From the repo root on the server, one command builds and signs:",
+  s2note:"The script embeds the web UI (index.html + dashboard) as assets, builds with aapt2+d8, then signs with a key auto-created at <code>dist/release.keystore</code>.",
+  s3:"Install on a device",
+  s3b:"After the build, install straight onto any connected device:",
+  s3note:"Or copy the APK to the device and install manually (allow unknown sources). The app opens the full management UI and talks to your server over the network.",
+  nowTitle:"Instant build via the control server",
+  nowNote:"If the platform server runs on the machine you are browsing from, the build can start right here (requires the server with build tools installed).",
+  lblSrv:"Server URL", lblToken:"Token", buildBtn:"Build the app now",
+  done:"Build complete!",
+  dl:"⬇️ Download APK",
+  tplTitle:"The custom app template",
+  tplNote:"<code>apk-source/</code> is a fully standalone Android project:",
+  tpl1:"Native WebView with zero external libraries — tiny final APK",
+  tpl2:"Web UI bundled as assets — works even offline",
+  tpl3:"Adaptive icon + PNG icons for every density",
+  tpl4:"Cleartext HTTP allowed for the local network (control server)",
+  tpl5:"Back button navigates the UI instead of exiting",
+  tree:"Template layout:",
+  footer:"Android app builder — HTML to APK",
+  connected:"Server ready ✓", connFail:"Server unreachable",
+};
+const AR = {};
+document.querySelectorAll("[data-t]").forEach(el => { AR[el.dataset.t] = el.innerHTML; });
+
+function setLang(lang){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach(el => {
+    const key = el.dataset.t;
+    if (lang === "en" && EN[key]) el.innerHTML = EN[key];
+    else if (lang === "ar" && AR[key] !== undefined) el.innerHTML = AR[key];
+  });
+  $("btnAr").classList.toggle("on", lang === "ar");
+  $("btnEn").classList.toggle("on", lang === "en");
+  try { localStorage.setItem("pch-h2a-lang", lang); } catch(_){}
+}
+$("btnAr").onclick = () => setLang("ar");
+$("btnEn").onclick = () => setLang("en");
+setLang((()=>{ try { return localStorage.getItem("pch-h2a-lang") || "ar"; } catch(_){ return "ar"; } })());
+
+function toast(msg, ok = true){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (ok ? "" : " err");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.className = "", 2600);
+}
+const L = k => (document.documentElement.dir === "rtl" && AR[k] !== undefined) ? AR[k] : (EN[k] || k);
+
+function apiBase(){
+  S.base = $("inUrl").value.trim().replace(/\/$/, "");
+  S.token = $("inToken").value.trim();
+}
+
+/* ---------- environment check (shell endpoint of the server) ---------- */
+$("btnCheck").onclick = async () => {
+  apiBase();
+  const headers = { "Content-Type": "application/json" };
+  if (S.token) headers["Authorization"] = "Bearer " + S.token;
+  try {
+    const res = await fetch(S.base + "/api/apk/env", { headers });
+    const body = await res.json();
+    if (body.ok){
+      $("st1").classList.add("done");
+      toast(L("connected") + " — aapt2 ✓ d8 ✓ apksigner ✓ javac ✓");
+    } else {
+      toast(body.detail || "missing tools", false);
+    }
+  } catch(e){
+    toast(L("connFail") + " — " + e.message, false);
+  }
+};
+
+/* ---------- build ---------- */
+let building = false;
+$("btnBuild").onclick = async () => {
+  if (building) return;
+  apiBase();
+  building = true;
+  const headers = { "Content-Type": "application/json" };
+  if (S.token) headers["Authorization"] = "Bearer " + S.token;
+  $("buildBar").style.display = ""; $("buildLog").style.display = "";
+  $("buildResult").style.display = "none";
+  let pct = 10;
+  const timer = setInterval(() => {
+    pct = Math.min(pct + 7, 92);
+    $("buildBar").firstElementChild.style.width = pct + "%";
+  }, 600);
+  try {
+    const res = await fetch(S.base + "/api/apk/build", {
+      method: "POST", headers,
+      body: JSON.stringify({
+        app_name: $("appName").value.trim(),
+        app_id: $("appId").value.trim(),
+        version: $("appVer").value.trim(),
+        server_url: $("appUrl").value.trim(),
+      }),
+    });
+    const body = await res.json();
+    clearInterval(timer);
+    if (res.ok && body.ok){
+      $("buildBar").firstElementChild.style.width = "100%";
+      $("st2").classList.add("done");
+      $("st3").classList.add("done");
+      $("buildLog").textContent = body.log || "";
+      $("buildResult").style.display = "";
+      $("apkPath").textContent = body.apk_path || "";
+      $("dlLink").href = S.base + (body.download_url || "/api/apk/download");
+      if (S.token) $("dlLink").href += "?token=" + encodeURIComponent(S.token);
+      toast(body.message || L("done"));
+    } else {
+      $("buildBar").firstElementChild.style.width = "0%";
+      $("buildLog").textContent = body.log || body.detail || "build failed";
+      toast(body.detail || "build failed", false);
+    }
+  } catch(e){
+    clearInterval(timer);
+    $("buildBar").firstElementChild.style.width = "0%";
+    $("buildLog").textContent = e.message;
+    toast(L("connFail") + " — " + e.message, false);
+  } finally {
+    building = false;
+  }
+};
+
+try {
+  $("inUrl").value = localStorage.getItem("pch-base") || $("inUrl").value;
+  $("inToken").value = localStorage.getItem("pch-token") || "";
+} catch(_){}
+</script>
+<div style="margin:18px 0;padding:14px;border-radius:12px;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.25);font-size:.85rem;line-height:1.9">
+      🤖 <b>تطبيق الوكيل (بدون خيارات المطورين):</b> لبناء نسخة الوكيل التي تُثبَّت على الهاتف المستهدف وتتصل بالخادم عكسياً عبر صلاحية الوصول:
+      <code style="direction:ltr;display:inline-block">tools/build_agent_apk.sh</code> — الناتج: <code style="direction:ltr;display:inline-block">dist/PhoneControlHubAgent.apk</code></div>
+      </body>
+</html>

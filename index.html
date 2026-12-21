@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Control Hub — الإدارة</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎛️</text></svg>">
+<style>
+  :root{
+    --bg:#060a13; --bg2:#0a101f;
+    --glass:rgba(255,255,255,.055); --glass2:rgba(255,255,255,.09);
+    --border:rgba(255,255,255,.10);
+    --txt:#e9eef8; --muted:#8b94a8;
+    --acc:#22d3ee; --acc2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+    --r:16px; --r-sm:11px;
+    --font:'Segoe UI','Noto Kufi Arabic','Noto Sans Arabic',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:var(--font);background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;line-height:1.7}
+  .bg{position:fixed;inset:0;z-index:-1;background:
+    radial-gradient(1100px 520px at 88% -8%, rgba(167,139,250,.15), transparent 60%),
+    radial-gradient(900px 460px at -8% 108%, rgba(34,211,238,.12), transparent 60%),
+    linear-gradient(180deg,var(--bg),var(--bg2));}
+  .wrap{max-width:1180px;margin:0 auto;padding:clamp(14px,3vw,30px)}
+
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:16px 22px;border:1px solid var(--border);border-radius:var(--r);
+    background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    position:sticky;top:10px;z-index:60}
+  .logo{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;flex:none;
+    background:linear-gradient(135deg,#22d3ee33,#a78bfa33);border:1px solid var(--border)}
+  .brand{flex:1;min-width:200px}
+  .brand h1{font-size:clamp(1.05rem,2.4vw,1.35rem);white-space:nowrap}
+  .brand small{display:block;color:var(--muted);font-size:.75rem}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;
+    background:var(--glass);border:1px solid var(--border);font-size:.8rem;font-weight:700;color:var(--muted)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--err);flex:none}
+  .dot.on{background:var(--ok);box-shadow:0 0 9px var(--ok);animation:pl 2s infinite}
+  @keyframes pl{50%{opacity:.45}}
+  .lt{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .lt button{border:none;background:transparent;color:var(--muted);padding:8px 14px;cursor:pointer;font-weight:700;font-size:.8rem;font-family:var(--font)}
+  .lt button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:11px;
+    border:1px solid var(--border);background:var(--glass2);color:var(--txt);cursor:pointer;
+    font-family:var(--font);font-size:.88rem;font-weight:600;transition:.2s;text-decoration:none;white-space:nowrap}
+  .btn:hover{border-color:rgba(34,211,238,.5);transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;color:#fff;
+    box-shadow:0 6px 18px rgba(34,211,238,.25)}
+  .btn.sm{padding:7px 12px;font-size:.78rem;border-radius:9px}
+  input,select{width:100%;padding:10px 13px;border-radius:var(--r-sm);border:1px solid var(--border);
+    background:rgba(0,0,0,.3);color:var(--txt);font-family:var(--font);font-size:.9rem}
+  input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(34,211,238,.14)}
+  label{display:block;font-size:.75rem;color:var(--muted);font-weight:700;margin-bottom:5px}
+  code{background:rgba(0,0,0,.4);padding:2px 7px;border-radius:6px;font-size:.82em;color:#a5f3fc;direction:ltr;display:inline-block}
+
+  .hero{text-align:center;padding:clamp(30px,6vw,64px) 10px 20px}
+  .hero h2{font-size:clamp(1.5rem,5vw,2.6rem);font-weight:800;line-height:1.35;
+    background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero p{color:var(--muted);max-width:640px;margin:14px auto 0;font-size:clamp(.9rem,2vw,1.05rem)}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;margin:26px 0}
+  .stat{background:var(--glass);border:1px solid var(--border);border-radius:var(--r);padding:16px;text-align:center;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .stat b{font-size:1.6rem;display:block;background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .stat span{font-size:.74rem;color:var(--muted);font-weight:700}
+
+  .card{background:var(--glass);border:1px solid var(--border);border-radius:var(--r);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    padding:clamp(16px,3vw,26px);margin-bottom:18px}
+  .card h3{font-size:1rem;display:flex;align-items:center;gap:9px;margin-bottom:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .grow{flex:1;min-width:150px}
+  .note{font-size:.78rem;color:var(--muted);margin-top:10px}
+
+  .grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+  .feat{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--border);
+    border-radius:var(--r-sm);background:rgba(0,0,0,.22)}
+  .feat .ic{font-size:1.4rem;flex:none}
+  .feat b{display:block;font-size:.9rem}
+  .feat span{font-size:.76rem;color:var(--muted)}
+
+  .links{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+  .lnk{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);
+    border-radius:var(--r-sm);background:rgba(0,0,0,.22);text-decoration:none;color:var(--txt);transition:.2s}
+  .lnk:hover{border-color:rgba(34,211,238,.5);transform:translateY(-2px)}
+  .lnk .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex:none;
+    background:linear-gradient(135deg,#22d3ee22,#a78bfa22);border:1px solid var(--border)}
+  .lnk b{display:block;font-size:.9rem}
+  .lnk span{font-size:.73rem;color:var(--muted)}
+
+  .tw{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
+  table{width:100%;border-collapse:collapse;font-size:.82rem;min-width:400px}
+  th{background:rgba(255,255,255,.05);text-align:start;padding:10px 12px;font-size:.74rem;color:var(--muted)}
+  td{padding:9px 12px;border-top:1px solid var(--border)}
+  .badge{font-size:.66rem;font-weight:700;padding:3px 9px;border-radius:999px}
+  .b-ok{background:rgba(52,211,153,.15);color:var(--ok);border:1px solid rgba(52,211,153,.35)}
+  .b-bad{background:rgba(248,113,113,.15);color:var(--err);border:1px solid rgba(248,113,113,.35)}
+  .b-warn{background:rgba(251,191,36,.15);color:var(--warn);border:1px solid rgba(251,191,36,.35)}
+
+  footer{text-align:center;color:var(--muted);font-size:.78rem;padding:30px 10px 20px}
+  footer b{background:linear-gradient(90deg,var(--acc),var(--acc2));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);
+    padding:12px 22px;border-radius:14px;background:rgba(10,16,31,.94);border:1px solid var(--border);
+    backdrop-filter:blur(14px);font-size:.85rem;font-weight:600;z-index:99;transition:.35s;max-width:90vw}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  #toast.err{border-color:rgba(248,113,113,.5)}
+  @media(max-width:640px){
+    header{position:static}
+    input,select{font-size:16px}
+  }
+  html[dir=ltr] body{font-family:'Segoe UI',system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap">
+
+  <header>
+    <div class="logo">🎛️</div>
+    <div class="brand">
+      <h1>Phone Control Hub</h1>
+      <small data-t="tagline">منصة واحدة · أجهزة متعددة · تحكم كامل — v2.0.0</small>
+    </div>
+    <div class="pill"><span class="dot" id="srvDot"></span><span id="srvText">غير متصل</span></div>
+    <div class="lt">
+      <button id="btnAr" class="on">عربي</button>
+      <button id="btnEn">EN</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h2 data-t="heroTitle">مركز إدارة أجهزة الأندرويد</h2>
+    <p data-t="heroSub">شاشة حية وتحكم تفاعلي كامل عبر USB أو Wi-Fi تلقائيًا — مع تحويل المشروع إلى تطبيق أندرويد بضغطة زر.</p>
+  </div>
+
+  <!-- ===== server connection ===== -->
+  <section class="card">
+    <h3>⚡ <span data-t="connTitle">الاتصال بخادم التحكم</span></h3>
+    <div class="row">
+      <div class="grow"><label data-t="lblUrl">عنوان الخادم</label>
+        <input id="inUrl" type="text" value="http://localhost:8080" placeholder="http://192.168.1.10:8080"></div>
+      <div class="grow" style="max-width:180px"><label data-t="lblToken">التوكن</label>
+        <input id="inToken" type="password" placeholder="mysecret"></div>
+      <button class="btn primary" id="btnConnect">🔌 <span data-t="connect">اتصال</span></button>
+    </div>
+    <p class="note" data-t="connNote">شغّل الخادم: <code>python pro/server.py --port 8080 --token mysecret</code> — ثم اضغط اتصال. سياسة CORS تُضبط بمتغير <code>PCH_CORS_ORIGINS</code> عند الحاجة.</p>
+  </section>
+
+  <!-- ===== live stats ===== -->
+  <div class="stats">
+    <div class="stat"><b id="stDevices">—</b><span data-t="stDevices">أجهزة متصلة</span></div>
+    <div class="stat"><b id="stOnline">—</b><span data-t="stOnline">جاهزة للتحكم</span></div>
+    <div class="stat"><b id="stWireless">—</b><span data-t="stWireless">لاسلكية</span></div>
+    <div class="stat"><b id="stSessions">—</b><span data-t="stSessions">جلسات شاشة حية</span></div>
+    <div class="stat"><b id="stUptime">—</b><span data-t="stUptime">مدة تشغيل الخادم</span></div>
+  </div>
+
+  <!-- ===== devices table ===== -->
+  <section class="card">
+    <h3>📱 <span data-t="devTitle">الأجهزة المتصلة</span>
+      <button class="btn sm" id="btnRefresh" style="margin-inline-start:auto">🔄 <span data-t="refresh">تحديث</span></button></h3>
+    <div class="tw"><table>
+      <thead><tr>
+        <th data-t="thSerial">المعرّف</th><th data-t="thState">الحالة</th>
+        <th data-t="thType">النوع</th><th data-t="thModel">الجهاز</th>
+        <th data-t="thAndroid">أندرويد</th><th data-t="thBattery">بطارية</th><th></th>
+      </tr></thead>
+      <tbody id="devBody">
+        <tr><td colspan="7" class="note" data-t="noDev">لا أجهزة — اتصل بالخادم واضغط تحديث</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note" data-t="devNote">النقاط اللاسلكية تُعاد تلقائيًا عند انقطاعها (نفس الشبكة). للتحويل من USB: زر 📶.</p>
+  </section>
+
+  <!-- ===== quick actions ===== -->
+  <section class="card">
+    <h3>⚡ <span data-t="qaTitle">إجراءات سريعة</span></h3>
+    <div class="row">
+      <button class="btn primary" id="btnDash">🖥️ <span data-t="qaDash">فتح لوحة التحكم الكاملة</span></button>
+      <button class="btn" id="btnAllScreens">📺 <span data-t="qaScreens">بدء شاشة حية لكل الأجهزة</span></button>
+      <button class="btn" id="btnStopAll">⏹ <span data-t="qaStop">إيقاف كل الجلسات</span></button>
+      <button class="btn" id="btnApk">📦 <span data-t="qaApk">بناء تطبيق أندرويد APK</span></button>
+    </div>
+  </section>
+
+  <!-- ===== features ===== -->
+  <section class="card">
+    <h3>✨ <span data-t="featTitle">ماذا تقدم المنصة؟</span></h3>
+    <div class="grid2">
+      <div class="feat"><div class="ic">📺</div><div><b data-t="f1">شاشة حية تفاعلية</b><span data-t="f1s">بث الشاشة عبر ADB فقط (H.264 أو PNG) مع نقر وسحب وكتابة مباشرة من المتصفح</span></div></div>
+      <div class="feat"><div class="ic">📶</div><div><b data-t="f2">اتصال تلقائي سلكي ولاسلكي</b><span data-t="f2s">اقتران مرة واحدة ثم إعادة اتصال تلقائية عبر Wi-Fi في نفس الشبكة</span></div></div>
+      <div class="feat"><div class="ic">🗄️</div><div><b data-t="f3">عرض متعدد الأجهزة</b><span data-t="f3s">شبكة شاشات مصغرة حية لكل جهاز متصل في آن واحد</span></div></div>
+      <div class="feat"><div class="ic">📁</div><div><b data-t="f4">مدير ملفات وتطبيقات</b><span data-t="f4s">تصفح / تثبيت / إزالة، ورفع وسحب الملفات من وإلى الأجهزة</span></div></div>
+      <div class="feat"><div class="ic">⚡</div><div><b data-t="f5">أتمتة جماعية</b><span data-t="f5s">مهام متسلسلة على أسطول أجهزة مع نتائج لكل جهاز</span></div></div>
+      <div class="feat"><div class="ic">📦</div><div><b data-t="f6">توليد تطبيق أندرويد</b><span data-t="f6s">حوّل الواجهة إلى APK موقّع عبر صفحة html2apk المخصصة</span></div></div>
+    </div>
+  </section>
+
+  <!-- ===== project links ===== -->
+  <section class="card">
+    <h3>🗺️ <span data-t="linksTitle">أقسام المشروع</span></h3>
+    <div class="links">
+            <a class="lnk" href="dashboard/v3.html"><div class="ic">🚀</div><div><b data-t="l0">لوحة v3 الموحدة</b><span data-t="l0s">scrcpy مباشر · تعدد أجهزة · إقران آمن · عربي/EN</span></div></a>
+      <a class="lnk" href="dashboard/dashboard.html"><div class="ic">🖥️</div><div><b data-t="l1">لوحة التحكم الكاملة</b><span data-t="l1s">10 أقسام: شاشة حية، أجهزة، ملفات، مهام…</span></div></a>
+      <a class="lnk" href="html2apk.html"><div class="ic">📦</div><div><b data-t="l2">مولّد تطبيق الأندرويد</b><span data-t="l2s">html2apk — حوّل المشروع إلى APK موقّع</span></div></a>
+      <a class="lnk" href="pro/README.md"><div class="ic">📖</div><div><b data-t="l3">دليل المحرك المركزي</b><span data-t="l3s">تشغيل الخادم وضبطه</span></div></a>
+      <a class="lnk" href="docs/API.md"><div class="ic">📡</div><div><b data-t="l4">مرجع REST API</b><span data-t="l4s">16 نقطة موحدة + نقاط v2 الجديدة</span></div></a>
+      <a class="lnk" href="docs/PRO_API.md"><div class="ic">🛠️</div><div><b data-t="l5">مرجع API الإصدار الثاني</b><span data-t="l5s">الشاشة الحية والاتصال اللاسلكي والمهام</span></div></a>
+      <a class="lnk" href="tests/run_tests.py"><div class="ic">✅</div><div><b data-t="l6">حزمة الاختبارات</b><span data-t="l6s">84 فحصًا تلقائيًا — تعمل بلا أجهزة حقيقية</span></div></a>
+    </div>
+  </section>
+
+  <footer>
+    <b>Phone Control Hub</b> · <span data-t="footer">كمبيوتر واحد. عدة هواتف. تحكم كامل.</span> · v2.0.0<br>
+    <span data-t="footer2">تحكّم فقط في الأجهزة المملوكة لك أو المصرّح لك بإدارتها.</span>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const S = { base: "", token: "", connected: false };
+
+/* ---------- i18n ---------- */
+const EN = {
+  tagline:"One platform · Multiple devices · Complete control — v2.0.0",
+  heroTitle:"Android Device Management Center",
+  heroSub:"Live interactive screen and full control over USB or automatic Wi-Fi — and turn the project into an Android app with one click.",
+  connTitle:"Connect to the control server",
+  lblUrl:"Server URL", lblToken:"Token", connect:"Connect",
+  connNote:"Start the server: <code>python pro/server.py --port 8080 --token mysecret</code> — then press Connect. CORS is set via <code>PCH_CORS_ORIGINS</code> when needed.",
+  stDevices:"Connected devices", stOnline:"Ready", stWireless:"Wireless", stSessions:"Live sessions", stUptime:"Server uptime",
+  devTitle:"Connected devices", refresh:"Refresh",
+  thSerial:"Serial", thState:"State", thType:"Transport", thModel:"Device", thAndroid:"Android", thBattery:"Battery",
+  noDev:"No devices — connect to the server and press refresh",
+  devNote:"Wireless endpoints reconnect automatically on the same network. To switch a USB device use 📶.",
+  qaTitle:"Quick actions", qaDash:"Open full dashboard", qaScreens:"Start live screen on all devices",
+  qaStop:"Stop all sessions", qaApk:"Build Android APK",
+  featTitle:"What the platform offers",
+  f1:"Interactive live screen", f1s:"Mirroring via ADB only (H.264 or PNG) with tap, swipe and typing straight from the browser",
+  f2:"Automatic wired & wireless", f2s:"Pair once, then automatic Wi-Fi reconnection on the same network",
+  f3:"Multi-device view", f3s:"A grid of miniature live screens for every connected device at once",
+  f4:"File & app manager", f4s:"Browse, install, remove, push and pull files to and from devices",
+  f5:"Bulk automation", f5s:"Sequential tasks across a fleet with per-device results",
+  f6:"Android app generator", f6s:"Turn the UI into a signed APK via the html2apk page",
+  linksTitle:"Project sections",
+  l0:"Unified console v3", l0s:"live scrcpy · multi-device · secure pairing · AR/EN", l1:"Full dashboard", l1s:"10 sections: live screen, devices, files, tasks…",
+  l2:"Android app builder", l2s:"html2apk — turn the project into a signed APK",
+  l3:"Central engine guide", l3s:"Running and tuning the server",
+  l4:"REST API reference", l4s:"16 unified endpoints + new v2 endpoints",
+  l5:"v2 API reference", l5s:"Live screen, wireless connection, tasks",
+  l6:"Test suite", l6s:"84 automated checks — no real hardware needed",
+  footer:"One Computer. Multiple Phones. Complete Control.",
+  footer2:"Control only devices you own or are authorized to manage.",
+  online:"Online", offline:"Offline", unknown:"Unknown",
+  connected:"Connected ✓", connFail:"Connection failed",
+};
+const AR = {};
+document.querySelectorAll("[data-t]").forEach(el => { AR[el.dataset.t] = el.innerHTML; });
+
+function setLang(lang){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach(el => {
+    const key = el.dataset.t;
+    if (lang === "en" && EN[key]) el.innerHTML = EN[key];
+    else if (lang === "ar" && AR[key] !== undefined) el.innerHTML = AR[key];
+  });
+  $("btnAr").classList.toggle("on", lang === "ar");
+  $("btnEn").classList.toggle("on", lang === "en");
+  try { localStorage.setItem("pch-lang", lang); } catch(_){}
+}
+$("btnAr").onclick = () => setLang("ar");
+$("btnEn").onclick = () => setLang("en");
+setLang((()=>{ try { return localStorage.getItem("pch-lang") || "ar"; } catch(_){ return "ar"; } })());
+
+/* ---------- helpers ---------- */
+function toast(msg, ok = true){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (ok ? "" : " err");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.className = "", 2600);
+}
+function esc(s){ const d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+const L = k => (document.documentElement.dir === "rtl" && AR[k] !== undefined) ? AR[k] : (EN[k] || k);
+
+async function api(path, opts = {}){
+  const headers = { "Content-Type": "application/json" };
+  if (S.token) headers["Authorization"] = "Bearer " + S.token;
+  const res = await fetch(S.base + path, { ...opts, headers });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail || body.error || ("HTTP " + res.status));
+  return body;
+}
+const post = (p, body) => api(p, { method: "POST", body: JSON.stringify(body || {}) });
+
+function setConn(on, why){
+  S.connected = on;
+  $("srvDot").classList.toggle("on", on);
+  $("srvText").textContent = on ? L("connected") : (why || L("offline"));
+}
+
+/* ---------- connect & refresh ---------- */
+$("btnConnect").onclick = async () => {
+  S.base = $("inUrl").value.trim().replace(/\/$/, "");
+  S.token = $("inToken").value.trim();
+  try {
+    const h = await api("/api/health");
+    setConn(true);
+    toast(L("connected") + " · v" + (h.version || "?"));
+    try { localStorage.setItem("pch-base", S.base); localStorage.setItem("pch-token", S.token); } catch(_){}
+    refreshAll();
+  } catch(e){
+    setConn(false, L("connFail"));
+    toast(L("connFail") + " — " + e.message, false);
+  }
+};
+try {
+  $("inUrl").value = localStorage.getItem("pch-base") || $("inUrl").value;
+  $("inToken").value = localStorage.getItem("pch-token") || "";
+} catch(_){}
+
+function fmtUptime(sec){
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = Math.floor(sec%60);
+  return (h ? h + "h " : "") + (m ? m + "m " : "") + s + "s";
+}
+
+async function refreshAll(){
+  if (!S.connected) return;
+  try {
+    const devs = await api("/api/devices");
+    const list = devs.devices || [];
+    $("stDevices").textContent = list.length;
+    $("stOnline").textContent = list.filter(d => d.state === "device").length;
+    $("stWireless").textContent = list.filter(d => (d.transport || "").includes("wireless")).length;
+    const body = $("devBody");
+    body.innerHTML = list.length ? list.map(d => `
+      <tr>
+        <td><code>${esc(d.serial)}</code></td>
+        <td><span class="badge ${d.state === "device" ? "b-ok" : "b-bad"}">${esc(d.state)}</span></td>
+        <td>${d.transport === "wireless" ? "📶 Wi-Fi" : "🔌 USB"}</td>
+        <td>${esc(d.model || d.brand || "—")}</td>
+        <td>${esc(d.android_version || "—")}</td>
+        <td>${esc(d.battery_level ?? "—")}${d.battery_level != null ? "%" : ""}</td>
+        <td>
+          ${d.state === "device" ? `
+          <button class="btn sm" data-live="${esc(d.serial)}">📺</button>
+          <button class="btn sm" data-wifi="${esc(d.serial)}" title="USB → Wi-Fi">📶</button>` : ""}
+        </td>
+      </tr>`).join("")
+      : `<tr><td colspan="7" class="note">${L("noDev")}</td></tr>`;
+    body.querySelectorAll("[data-live]").forEach(b => b.onclick = async () => {
+      try { await post(`/api/devices/${encodeURIComponent(b.dataset.live)}/screen/start`, { mode: "h264", quality: "medium" });
+        toast(L("qaScreens") + " ✓"); refreshSessions();
+      } catch(e){ toast(e.message, false); }
+    });
+    body.querySelectorAll("[data-wifi]").forEach(b => b.onclick = async () => {
+      try { const r = await post(`/api/devices/${encodeURIComponent(b.dataset.wifi)}/switch-to-wifi`, {});
+        toast(r.success ? L("f2") + " ✓" : (r.error || "failed"), r.success);
+        setTimeout(refreshAll, 1500);
+      } catch(e){ toast(e.message, false); }
+    });
+  } catch(e){ setConn(false, L("offline")); }
+
+  try {
+    const h = await api("/api/health");
+    $("stUptime").textContent = fmtUptime(h.uptime || 0);
+  } catch(_){}
+  refreshSessions();
+}
+
+async function refreshSessions(){
+  if (!S.connected) return;
+  try {
+    const out = await api("/api/sessions");
+    $("stSessions").textContent = (out.sessions || []).filter(s => s.running).length;
+  } catch(_){}
+}
+
+$("btnRefresh").onclick = () => { refreshAll(); toast("OK"); };
+
+/* ---------- quick actions ---------- */
+$("btnDash").onclick = () => location.href = "dashboard/dashboard.html";
+$("btnApk").onclick = () => location.href = "html2apk.html";
+$("btnAllScreens").onclick = async () => {
+  if (!S.connected){ toast(L("connFail"), false); return; }
+  try {
+    const devs = await api("/api/devices");
+    const serials = (devs.devices || []).filter(d => d.state === "device").map(d => d.serial);
+    if (!serials.length){ toast(L("noDev"), false); return; }
+    const r = await post("/api/sessions/bulk-start", { serials, mode: "mjpeg", quality: "low" });
+    toast(`${(r.started || []).length}/${serials.length} ✓`);
+    refreshSessions();
+  } catch(e){ toast(e.message, false); }
+};
+$("btnStopAll").onclick = async () => {
+  if (!S.connected){ toast(L("connFail"), false); return; }
+  try {
+    const out = await api("/api/sessions");
+    const serials = (out.sessions || []).filter(s => s.running).map(s => s.serial);
+    if (!serials.length){ toast("—"); return; }
+    const r = await post("/api/sessions/bulk-stop", { serials });
+    toast(`${(r.stopped || []).length}/${serials.length} ✓`);
+    refreshSessions();
+  } catch(e){ toast(e.message, false); }
+};
+
+setInterval(refreshAll, 10000);
+</script>
+
+<section class="feature" id="lanAccess" style="margin-top:28px">
+  <h2>📶 وضع الشبكة المحلية (LAN)</h2>
+  <p>شغّل الخادم ثم افتح <code>http://&lt;عنوان-الخادم&gt;:8080</code> من أي جهاز على نفس الشبكة — الخادم يقدّم هذه الصفحة واللوحات بنفسه، بدون أي قيود HTTPS. عند تشغيل الخادم يطبع عنوان LAN في الطرفية مباشرة.</p>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px">
+    <div style="background:#fff;padding:8px;border-radius:12px">
+      <canvas id="lanQr" width="190" height="190" style="display:block"></canvas>
+    </div>
+    <div style="flex:1;min-width:220px">
+      <label style="display:block;font-size:.75rem;opacity:.7;margin-bottom:6px">عنوان الخادم على الشبكة</label>
+      <div style="display:flex;gap:8px">
+        <input id="lanInput" type="text" placeholder="http://192.168.1.20:8080" style="flex:1;padding:10px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:inherit;font-size:16px">
+        <button onclick="document.getElementById('lanInput').value&&PCHqr.draw(document.getElementById('lanQr'),document.getElementById('lanInput').value,190)" style="padding:10px 16px;border-radius:9px;border:0;background:linear-gradient(135deg,#22d3ee,#a78bfa);font-weight:700;cursor:pointer">QR</button>
+      </div>
+      <p style="font-size:.75rem;opacity:.7;margin-top:10px">امسح الرمز بكاميرا الهاتف لفتح اللوحة فوراً. للتحكم بدون خيارات المطورين ثبّت <a href="/agent" style="color:#22d3ee">تطبيق الوكيل</a> على الهاتف المستهدف.</p>
+    </div>
+  </div>
+</section>
+<script src="assets/qr.js"></script>
+<script>
+(function(){
+  function draw(){ try{ PCHqr.draw(document.getElementById('lanQr'), document.getElementById('lanInput').value || 'http://localhost:8080', 190);}catch(e){} }
+  document.getElementById('lanInput').addEventListener('change', draw);
+  window.addEventListener('load', draw);
+})();
+</script></body>
+</html>
