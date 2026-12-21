@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Control Hub — Console v3</title>
+<style>
+/* ============ design tokens ============ */
+:root{
+  --bg:#0b0f1a;--bg2:#0e1424;--card:#101830;--card2:#141d33;
+  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+  --txt:#e6edf7;--dim:#8b94a7;--dim2:#5c6577;
+  --acc:#22d3ee;--acc2:#a78bfa;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;
+  --rad:14px;--rad2:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  background:linear-gradient(160deg,var(--bg) 0%,#111931 55%,var(--bg) 100%);
+  color:var(--txt);display:flex;flex-direction:column;min-height:100vh;
+  overflow-x:hidden;
+}
+::selection{background:rgba(34,211,238,.3)}
+a{color:var(--acc);text-decoration:none}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#24304d;border-radius:9px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============ top bar ============ */
+header{
+  position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;
+  padding:10px 16px;background:rgba(11,15,26,.85);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.brand .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04121a;font-size:1.15rem}
+.brand small{display:block;font-weight:500;color:var(--dim);font-size:.68rem;letter-spacing:0}
+.spacer{flex:1}
+.conn-pill{display:flex;align-items:center;gap:7px;background:var(--card);
+  border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:.82rem;cursor:pointer}
+.conn-pill .dot{width:9px;height:9px;border-radius:50%;background:var(--bad);transition:.3s;box-shadow:0 0 0 0 transparent}
+.conn-pill.on .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.conn-pill.warn .dot{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{background:transparent;border:0;color:var(--dim);padding:6px 12px;cursor:pointer;font-size:.8rem;font-weight:700}
+.lang button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04121a}
+.topbtn{background:var(--card);border:1px solid var(--line);color:var(--txt);
+  border-radius:999px;padding:6px 14px;cursor:pointer;font-size:.8rem;font-weight:700;transition:.2s}
+.topbtn:hover{border-color:var(--acc);color:var(--acc)}
+.topbtn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04121a;border-color:transparent}
+
+/* ============ connection modal ============ */
+.modal{position:fixed;inset:0;background:rgba(4,8,18,.72);backdrop-filter:blur(6px);
+  display:none;place-items:center;z-index:100;padding:18px}
+.modal.on{display:grid}
+.modal .card{width:min(560px,100%);background:var(--card2);border:1px solid var(--line2);
+  border-radius:var(--rad);padding:22px}
+.modal h2{font-size:1.05rem;margin-bottom:4px}
+.modal .sub{color:var(--dim);font-size:.8rem;margin-bottom:16px}
+.frow{margin-bottom:12px}
+.frow label{display:block;font-size:.72rem;color:var(--dim);margin-bottom:6px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.frow input,.frow select{width:100%;padding:11px 13px;border-radius:var(--rad2);
+  border:1px solid var(--line2);background:rgba(0,0,0,.35);color:var(--txt);font-size:15px;outline:none;transition:.2s}
+.frow input:focus,.frow select:focus{border-color:var(--acc)}
+.hint{font-size:.72rem;color:var(--dim2);margin-top:6px;line-height:1.7}
+.hint code{background:rgba(0,0,0,.4);padding:1px 7px;border-radius:6px;direction:ltr;display:inline-block;color:var(--acc)}
+.pair-grid{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.pair-code{font-family:ui-monospace,monospace;font-size:1.6rem;letter-spacing:.35em;direction:ltr;
+  text-align:center;color:var(--acc);background:rgba(0,0,0,.4);border:1px dashed var(--line2);
+  border-radius:var(--rad2);padding:12px}
+.scan-box{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+.scan-title{font-size:.75rem;font-weight:800;color:var(--dim);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.agents-list{display:flex;flex-direction:column;gap:8px;max-height:190px;overflow-y:auto}
+.agent-row{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);
+  border:1px solid var(--line);border-radius:var(--rad2);padding:9px 12px;cursor:pointer;transition:.2s}
+.agent-row:hover{border-color:var(--acc)}
+.agent-row .nm{font-weight:700;font-size:.85rem}
+.agent-row .meta{color:var(--dim2);font-size:.7rem;direction:ltr}
+.agent-row .go{margin-inline-start:auto;background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#04121a;border:0;border-radius:8px;padding:6px 14px;font-weight:800;cursor:pointer;font-size:.75rem}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line2);
+  border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ============ stats strip ============ */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;
+  padding:12px 16px 4px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--rad2);padding:11px 14px}
+.stat b{display:block;font-size:1.35rem;color:var(--acc)}
+.stat span{font-size:.7rem;color:var(--dim);font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+
+/* ============ layout ============ */
+.main{flex:1;display:flex;gap:12px;padding:10px 16px 16px;flex-wrap:wrap}
+.side{width:270px;display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+.work{flex:1;min-width:320px;display:flex;flex-direction:column;gap:10px;min-width:0}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);overflow:hidden}
+.panel-h{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.panel-h h3{font-size:.85rem;letter-spacing:.2px}
+.panel-h .sub{color:var(--dim2);font-size:.7rem}
+.panel-h .acts{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+.panel-b{padding:12px 14px}
+
+/* devices list */
+.dev{display:flex;flex-direction:column;gap:6px}
+.dev-item{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.22);
+  border:1px solid var(--line);border-radius:var(--rad2);padding:10px 12px;cursor:pointer;transition:.15s;position:relative}
+.dev-item:hover{border-color:var(--line2);background:rgba(0,0,0,.4)}
+.dev-item.sel{border-color:var(--acc);box-shadow:0 0 0 1px rgba(34,211,238,.35) inset}
+.dev-item .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:1.1rem;flex-shrink:0}
+.dev-item .ico.usb{background:rgba(34,211,238,.12);color:var(--acc)}
+.dev-item .ico.wifi{background:rgba(167,139,250,.12);color:var(--acc2)}
+.dev-item .ico.agent{background:rgba(52,211,153,.12);color:var(--ok)}
+.dev-item .bd{min-width:0;flex:1}
+.dev-item .nm{font-weight:700;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev-item .meta{color:var(--dim2);font-size:.7rem;direction:ltr;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:.62rem;font-weight:800;padding:2.5px 8px;border-radius:999px;letter-spacing:.4px}
+.badge.live{background:rgba(34,211,238,.15);color:var(--acc)}
+.badge.scrcpy{background:rgba(52,211,153,.15);color:var(--ok)}
+.badge.off{background:rgba(248,113,113,.12);color:var(--bad)}
+.badge.agent{background:rgba(52,211,153,.1);color:var(--ok)}
+.dev-empty{color:var(--dim2);font-size:.8rem;text-align:center;padding:22px 10px;line-height:1.9}
+
+/* live screen */
+.screen-wrap{position:relative;background:#000;border-radius:var(--rad2);overflow:hidden;
+  min-height:240px;display:grid;place-items:center}
+.screen-wrap canvas{max-width:100%;max-height:62vh;display:block}
+.screen-idle{color:var(--dim2);font-size:.85rem;text-align:center;padding:40px 20px;line-height:2}
+.screen-idle code{color:var(--acc)}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--card2);border:1px solid var(--line2);color:var(--txt);border-radius:9px;
+  padding:7px 13px;cursor:pointer;font-size:.78rem;font-weight:700;transition:.15s}
+.btn:hover{border-color:var(--acc);color:var(--acc)}
+.btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04121a;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1);color:#04121a}
+.btn.danger{border-color:rgba(248,113,113,.4);color:var(--bad)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.sep{width:1px;height:22px;background:var(--line2);margin:0 3px}
+.kbd-hint{color:var(--dim2);font-size:.68rem;direction:ltr}
+.fps{position:absolute;top:8px;inset-inline-start:10px;background:rgba(0,0,0,.6);color:var(--acc);
+  font-family:ui-monospace,monospace;font-size:.7rem;padding:3px 9px;border-radius:7px;display:none}
+.fps.on{display:block}
+
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:transparent;border:0;color:var(--dim);padding:11px 13px;cursor:pointer;
+  font-size:.8rem;font-weight:700;border-bottom:2px solid transparent;white-space:nowrap}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+.tabpane{display:none;padding:14px}
+.tabpane.on{display:block}
+console, .console{font-family:ui-monospace,monospace;font-size:.76rem;line-height:1.8;direction:ltr;text-align:left}
+.console{background:#05080f;border:1px solid var(--line);border-radius:var(--rad2);padding:12px;
+  max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.console .t{color:var(--dim2)}
+.console .ok{color:var(--ok)}.console .er{color:var(--bad)}.console .in{color:var(--acc)}
+
+/* tables */
+.tw{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:.78rem}
+.tbl th{color:var(--dim);text-align:start;padding:7px 10px;border-bottom:1px solid var(--line);
+  font-size:.68rem;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:hover td{background:rgba(255,255,255,.02)}
+.tbl code{direction:ltr;display:inline-block}
+
+/* forms grid */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fld input,.fld select{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line2);
+  background:rgba(0,0,0,.3);color:var(--txt);font-size:14px;outline:none}
+.fld label{display:block;font-size:.68rem;color:var(--dim);margin-bottom:5px;font-weight:700}
+.row-flex{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+
+/* toast */
+#toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(-50%);
+  background:#0e1424;border:1px solid var(--line2);color:var(--txt);border-radius:999px;
+  padding:10px 20px;font-size:.82rem;font-weight:700;opacity:0;pointer-events:none;transition:.3s;z-index:200;display:flex;gap:8px;align-items:center}
+#toast.on{opacity:1;bottom:26px}
+#toast.bad{border-color:var(--bad);color:var(--bad)}
+#toast.ok{border-color:var(--ok);color:var(--ok)}
+[dir="rtl"] #toast{transform:translateX(50%)}
+
+/* status row in footer */
+footer{display:flex;gap:14px;flex-wrap:wrap;padding:9px 16px;border-top:1px solid var(--line);
+  color:var(--dim2);font-size:.7rem;background:rgba(11,15,26,.7)}
+footer b{color:var(--dim)}
+footer .k{direction:ltr}
+
+/* responsive */
+@media(max-width:1080px){
+  .main{flex-direction:column}
+  .side{width:100%}
+}
+@media(max-width:640px){
+  header{padding:9px 12px}
+  .brand small{display:none}
+  .stats{grid-template-columns:1fr 1fr}
+  .grid3{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<!-- ================= HEADER ================= -->
+<header>
+  <div class="brand">
+    <div class="logo">📱</div>
+    <div>Phone Control Hub
+      <small data-i18n="tagline">Unified console v3 — local · LAN · remote</small>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <button class="topbtn" id="btnAgents" data-i18n="agentsBtn">🌐 Agents</button>
+  <div class="conn-pill" id="connPill" title="connection">
+    <span class="dot"></span><span id="connText">Offline</span>
+  </div>
+  <div class="lang">
+    <button id="btnEn" class="on">EN</button>
+    <button id="btnAr">عربي</button>
+  </div>
+  <button class="topbtn primary" id="btnConnect" data-i18n="connect">Connect</button>
+</header>
+
+<!-- ================= CONNECTION MODAL ================= -->
+<div class="modal" id="connModal">
+  <div class="card">
+    <h2 data-i18n="connTitle">Connect to an Agent</h2>
+    <p class="sub" data-i18n="connSub">Run the desktop Agent once — then reach it here
+      from GitHub Pages, the LAN copy, or anywhere via relay.</p>
+
+    <div class="frow">
+      <label data-i18n="agentUrl">Agent URL</label>
+      <input id="inUrl" type="text" placeholder="http://192.168.1.20:8443" value="http://192.168.1.20:8443">
+      <div class="hint" data-i18n="urlHint">Literal LAN IP keeps working from HTTPS
+        pages (mixed-content exemption) — e.g. GitHub Pages. Chrome 142+ may show one
+        local-network permission prompt: allow it.</div>
+    </div>
+
+    <div class="frow">
+      <label data-i18n="token">Token (optional)</label>
+      <input id="inToken" type="password" placeholder="pch_…  /  legacy shared token">
+    </div>
+
+    <div class="row-flex">
+      <button class="btn primary" id="btnGo" data-i18n="connect">⚡ Connect</button>
+      <button class="btn" id="btnPairFlow" data-i18n="pair">🔗 Pair</button>
+      <button class="btn ghost" id="btnCloseModal" data-i18n="cancel">✕</button>
+    </div>
+
+    <div class="frow" id="pairRow" style="display:none;margin-top:10px">
+      <label data-i18n="pairCode">Pairing code (from the Agent)</label>
+      <div class="pair-grid">
+        <input id="inPair" type="text" inputmode="numeric" placeholder="000000" style="letter-spacing:.4em;text-align:center;font-size:1.2rem">
+        <button class="btn primary" id="btnPairGo" data-i18n="submitPair">OK</button>
+      </div>
+      <div class="hint" data-i18n="pairHint">Agent GUI → “Pair”, or the server console:
+        it prints a 6-digit code. Pair once; the token is stored by this browser.</div>
+    </div>
+
+    <div class="scan-box">
+      <div class="scan-title"><span data-i18n="scanTitle">Agents on this network</span>
+        <span id="scanSpin" style="display:none"><span class="spin"></span></span></div>
+      <div class="agents-list" id="agentsList">
+        <div class="hint" data-i18n="scanIdle">Press “Agents” to scan the LAN for
+          running Agents (UDP beacon).</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= STATS ================= -->
+<div class="stats">
+  <div class="stat"><b id="statDevices">—</b><span data-i18n="statDevices">Devices</span></div>
+  <div class="stat"><b id="statAgents">—</b><span data-i18n="statAgents">Agent APKs</span></div>
+  <div class="stat"><b id="statLive">0</b><span data-i18n="statLive">Live sessions</span></div>
+  <div class="stat"><b id="statUptime">—</b><span data-i18n="statUptime">Agent uptime</span></div>
+</div>
+
+<!-- ================= MAIN ================= -->
+<div class="main">
+  <!-- ---- sidebar: devices ---- -->
+  <div class="side">
+    <div class="panel">
+      <div class="panel-h">
+        <h3 data-i18n="devices">Devices</h3>
+        <span class="sub" id="devCount"></span>
+        <div class="acts">
+          <button class="btn ghost" id="btnRefresh" title="Refresh">🔄</button>
+        </div>
+      </div>
+      <div class="panel-b">
+        <div class="dev" id="devList">
+          <div class="dev-empty" data-i18n="devEmpty">No devices yet.<br>Connect the Agent, plug a phone (USB) or pair over Wi-Fi.<br>Phones with the Agent APK appear automatically.</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h3 data-i18n="bulk">Bulk actions</h3></div>
+      <div class="panel-b">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn" id="btnBulkStart" data-i18n="bulkStart">▶ Live screen on all</button>
+          <button class="btn" id="btnBulkStop" data-i18n="bulkStop">⏹ Stop all screens</button>
+          <button class="btn ghost" id="btnHomeAll" data-i18n="homeAll">🏠 Home on all</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---- workspace ---- -->
+  <div class="work">
+    <div class="panel">
+      <div class="panel-h">
+        <h3 id="selTitle" data-i18n="noDevice">No device selected</h3>
+        <span class="sub" id="selMeta"></span>
+        <div class="acts">
+          <span class="badge scrcpy" id="selEngine" style="display:none">scrcpy</span>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab on" data-tab="live" data-i18n="tabLive">Live</button>
+        <button class="tab" data-tab="control" data-i18n="tabControl">Control</button>
+        <button class="tab" data-tab="apps" data-i18n="tabApps">Apps</button>
+        <button class="tab" data-tab="files" data-i18n="tabFiles">Files</button>
+        <button class="tab" data-tab="shell" data-i18n="tabShell">Shell</button>
+        <button class="tab" data-tab="sys" data-i18n="tabSys">System</button>
+        <button class="tab" data-tab="tasks" data-i18n="tabTasks">Tasks</button>
+        <button class="tab" data-tab="events" data-i18n="tabEvents">Events</button>
+      </div>
+
+      <!-- LIVE -->
+      <div class="tabpane on" id="pane-live">
+        <div class="screen-wrap" id="screenWrap">
+          <div class="screen-idle" id="screenIdle" data-i18n="screenIdle">
+            Select a device and press <code>Start</code>.<br>
+            scrcpy engine: full-frame-rate H.264 + touch/keyboard control.<br>
+            Fallback (no dev options / older devices): ADB screenrecord mode.
+          </div>
+          <canvas id="scrCanvas" style="display:none"></canvas>
+          <div class="fps" id="fpsTag">0 fps</div>
+        </div>
+        <div class="toolbar" style="margin-top:10px">
+          <button class="btn primary" id="btnScreenStart" data-i18n="start">▶ Start</button>
+          <button class="btn danger" id="btnScreenStop" data-i18n="stop">⏹ Stop</button>
+          <span class="sep"></span>
+          <select id="selQuality" style="background:var(--card2);color:var(--txt);border:1px solid var(--line2);border-radius:9px;padding:7px 10px;font-size:.78rem">
+            <option value="low">720p · low</option>
+            <option value="medium" selected>1280 · medium</option>
+            <option value="high">1080p · high</option>
+          </select>
+          <button class="btn" id="btnRotate" title="rotate">🔄↻</button>
+          <button class="btn" id="btnNotif" title="notifications">🔔</button>
+          <button class="btn" id="btnCollapsePanels" title="collapse">⇱</button>
+          <span style="flex:1"></span>
+          <span class="kbd-hint" data-i18n="kbdHint">click = touch · wheel = scroll · type = keyboard</span>
+        </div>
+      </div>
+
+      <!-- CONTROL -->
+      <div class="tabpane" id="pane-control">
+        <div class="grid3">
+          <div class="fld"><label data-i18n="lblX">X</label><input id="inX" type="number" value="540"></div>
+          <div class="fld"><label data-i18n="lblY">Y</label><input id="inY" type="number" value="1200"></div>
+          <div class="fld"><label>&nbsp;</label><button class="btn primary" id="btnTap" style="width:100%">👆 <span data-i18n="tap">Tap</span></button></div>
+        </div>
+        <div class="grid2" style="margin-top:10px">
+          <div class="fld"><label data-i18n="swipe">Swipe (x1,y1 → x2,y2 · ms)</label>
+            <div class="row-flex">
+              <input id="inX1" type="number" value="540" style="width:72px">
+              <input id="inY1" type="number" value="1500" style="width:72px">
+              <span style="color:var(--dim2)">→</span>
+              <input id="inX2" type="number" value="540" style="width:72px">
+              <input id="inY2" type="number" value="500" style="width:72px">
+              <input id="inDur" type="number" value="300" style="width:64px" title="ms">
+              <button class="btn primary" id="btnSwipe">👋</button>
+            </div>
+          </div>
+          <div class="fld"><label data-i18n="typeText">Type text</label>
+            <div class="row-flex">
+              <input id="inType" type="text" placeholder="Hello 👋" style="flex:1;min-width:140px;padding:9px 11px;border-radius:9px;border:1px solid var(--line2);background:rgba(0,0,0,.3);color:var(--txt)">
+              <button class="btn primary" id="btnType">⌨️</button>
+            </div>
+          </div>
+        </div>
+        <div class="row-flex" style="margin-top:12px;gap:7px">
+          <button class="btn" data-k="home">🏠</button>
+          <button class="btn" data-k="back">◀</button>
+          <button class="btn" data-k="menu">☰</button>
+          <button class="btn" data-k="apps">□□</button>
+          <button class="btn" data-k="vol_up">🔊+</button>
+          <button class="btn" data-k="vol_down">🔊−</button>
+          <button class="btn" data-k="camera">📷</button>
+          <button class="btn" data-k="notifications">🔔</button>
+          <button class="btn" data-k="wake">☀</button>
+          <button class="btn" data-k="sleep">🌙</button>
+          <span class="sep"></span>
+          <button class="btn danger" id="btnScreenOff" data-i18n="screenOff">Screen off</button>
+        </div>
+        <div class="console" id="ctlLog" style="margin-top:12px"><span class="t">// control log…</span></div>
+      </div>
+
+      <!-- APPS -->
+      <div class="tabpane" id="pane-apps">
+        <div class="row-flex">
+          <input id="inPkg" type="text" placeholder="com.example.app" style="flex:1;min-width:200px;padding:9px 11px;border-radius:9px;border:1px solid var(--line2);background:rgba(0,0,0,.3);color:var(--txt)">
+          <button class="btn" id="btnAppStart" data-i18n="start">▶</button>
+          <button class="btn" id="btnAppStop" data-i18n="stop">⏹</button>
+          <button class="btn ghost" id="btnListApps" data-i18n="listApps">📋 List</button>
+        </div>
+        <div class="tw" style="margin-top:10px">
+          <table class="tbl" id="appsTable">
+            <thead><tr><th>package</th><th>apk</th></tr></thead>
+            <tbody id="appsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FILES -->
+      <div class="tabpane" id="pane-files">
+        <div class="row-flex">
+          <input id="inPath" type="text" value="/sdcard" style="flex:1;min-width:160px;padding:9px 11px;border-radius:9px;border:1px solid var(--line2);background:rgba(0,0,0,.3);color:var(--txt);direction:ltr">
+          <button class="btn primary" id="btnFiles" data-i18n="browse">Browse</button>
+          <button class="btn" id="btnMkdir" data-i18n="newFolder">📁+</button>
+          <button class="btn danger" id="btnRm" data-i18n="delete">🗑</button>
+        </div>
+        <div class="tw" style="margin-top:10px">
+          <table class="tbl" id="filesTable">
+            <thead><tr><th>name</th><th>size</th><th></th></tr></thead>
+            <tbody id="filesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SHELL -->
+      <div class="tabpane" id="pane-shell">
+        <div class="row-flex">
+          <input id="inCmd" type="text" placeholder="dumpsys battery | head -5" style="flex:1;min-width:220px;padding:9px 11px;border-radius:9px;border:1px solid var(--line2);background:rgba(0,0,0,.3);color:var(--txt);direction:ltr;font-family:ui-monospace,monospace;font-size:.8rem">
+          <button class="btn primary" id="btnCmd">▶</button>
+        </div>
+        <div class="console" id="shellOut" style="margin-top:10px"><span class="t">// output…</span></div>
+      </div>
+
+      <!-- SYSTEM -->
+      <div class="tabpane" id="pane-sys">
+        <div class="row-flex">
+          <button class="btn" id="btnBattery" data-i18n="battery">🔋 Battery</button>
+          <button class="btn" id="btnStorage" data-i18n="storage">💾 Storage</button>
+          <button class="btn" id="btnTemp" data-i18n="temp">🌡 Temp</button>
+          <button class="btn" id="btnShot" data-i18n="screenshot">📸 Screenshot</button>
+          <button class="btn" id="btnInfo" data-i18n="info">ℹ Info</button>
+          <button class="btn danger" id="btnReboot" data-i18n="reboot">⚠ Reboot</button>
+        </div>
+        <div class="tw" style="margin-top:12px">
+          <table class="tbl" id="sysTable"><tbody id="sysBody"></tbody></table>
+        </div>
+        <div style="margin-top:12px;text-align:center">
+          <img id="shotImg" alt="screenshot" style="max-width:100%;border-radius:12px;display:none;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+        </div>
+      </div>
+
+      <!-- TASKS -->
+      <div class="tabpane" id="pane-tasks">
+        <div class="grid3">
+          <div class="fld"><label data-i18n="taskName">Task name</label><input id="inTaskName" type="text" value="my-task"></div>
+          <div class="fld"><label data-i18n="taskStep">Step (kind)</label>
+            <select id="selStepKind">
+              <option value="tap">tap</option><option value="text">text</option>
+              <option value="key">key</option><option value="start_app">start_app</option>
+              <option value="stop_app">stop_app</option><option value="shell">shell</option>
+              <option value="wait">wait</option>
+            </select>
+          </div>
+          <div class="fld"><label data-i18n="taskParams">Params (JSON)</label>
+            <input id="inTaskParams" type="text" value='{"x":540,"y":1200}' style="direction:ltr">
+          </div>
+        </div>
+        <div class="row-flex" style="margin-top:10px">
+          <button class="btn" id="btnTaskAdd" data-i18n="addStep">＋ Add step</button>
+          <button class="btn ghost" id="btnTaskClear" data-i18n="clear">Clear</button>
+          <span style="flex:1"></span>
+          <button class="btn primary" id="btnTaskRun" data-i18n="runTask">▶ Run on all devices</button>
+        </div>
+        <div class="console" id="taskSteps" style="margin-top:10px"><span class="t">// steps…</span></div>
+        <div class="tw" style="margin-top:10px">
+          <table class="tbl" id="tasksTable">
+            <thead><tr><th>id</th><th>name</th><th>status</th><th></th></tr></thead>
+            <tbody id="tasksBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- EVENTS -->
+      <div class="tabpane" id="pane-events">
+        <div class="row-flex">
+          <button class="btn" id="btnEventsRefresh" data-i18n="refresh">🔄</button>
+          <span class="sub" id="wsState" style="color:var(--dim2)"></span>
+        </div>
+        <div class="console" id="eventsLog" style="margin-top:10px"><span class="t">// events…</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <span><b data-i18n="agent">Agent</b>&nbsp;<span class="k" id="ftAgent">—</span></span>
+  <span><b data-i18n="engine">Engine</b>&nbsp;<span class="k" id="ftEngine">—</span></span>
+  <span><b data-i18n="relay">Relay</b>&nbsp;<span class="k" id="ftRelay">off</span></span>
+  <span><b data-i18n="version">Version</b>&nbsp;<span class="k">v3.0.0</span></span>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   Phone Control Hub — Console v3
+   single-file dashboard: connects to a desktop Agent
+   (LAN / GitHub Pages / relay), scrcpy live screen with
+   WebCodecs H.264 decoding + touch/keyboard control.
+   ============================================================ */
+"use strict";
+const $ = (id) => document.getElementById(id);
+const S = {
+  base: localStorage.getItem("pch3.base") || "",
+  token: localStorage.getItem("pch3.token") || "",
+  info: null, devices: [], sel: null, wsEvents: null, wsInput: null,
+  wsScreen: null, decoder: null, frames: 0, fpsT: 0, lang: "en",
+  pairPending: null, taskSteps: [],
+};
+
+/* ---------- i18n ---------- */
+const I18N_AR = {
+  tagline:"لوحة موحدة v3 — محلي · شبكة · عن بُعد", connect:"اتصل", agentsBtn:"الوكلاء",
+  connTitle:"الاتصال بوكيل", connSub:"شغّل الوكيل على الكمبيوتر مرة واحدة، ثم اتصل به من هنا — من GitHub Pages أو من الشبكة أو عن بُعد عبر المرحّل.",
+  agentUrl:"عنوان الوكيل", urlHint:"IP محلي حرفي يعمل من صفحات HTTPS (إعفاء المحتوى المختلط) مثل GitHub Pages. كروم 142+ قد يطلب إذن الشبكة المحلية مرة واحدة: اسمح به.",
+  token:"رمز (اختياري)", pair:"إقران", cancel:"إلغاء", pairCode:"رمز الإقران (من الوكيل)",
+  submitPair:"موافق", pairHint:"من واجهة الوكيل زر Pair أو من طرفية الخادم: يطبع رمزاً من 6 أرقام. اقران واحد ثم يُحفظ الرمز في هذا المتصفح.",
+  scanTitle:"الوكلاء على هذه الشبكة", scanIdle:"اضغط «الوكلاء» لبحث الشبكة عن الوكلاء العاملة (منارة UDP).",
+  statDevices:"الأجهزة", statAgents:"تطبيقات الوكيل", statLive:"جلسات حية", statUptime:"زمن التشغيل",
+  devices:"الأجهزة", bulk:"إجراءات جماعية", bulkStart:"▶ شاشة حية للجميع", bulkStop:"⏹ إيقاف كل الشاشات",
+  homeAll:"🏠 الشاشة الرئيسية للجميع", noDevice:"لم يُختر جهاز", tabLive:"مباشر", tabControl:"تحكم",
+  tabApps:"تطبيقات", tabFiles:"ملفات", tabShell:"طرفية", tabSys:"النظام", tabTasks:"مهام", tabEvents:"أحداث",
+  screenIdle:"اختر جهازاً واضغط ابدأ.<br>محرك scrcpy: H.264 بكامل معدل الإطارات + تحكم لمس/لوحة مفاتيح.<br>البديل (بدون خيارات مطورين): وضع ADB.",
+  start:"ابدأ", stop:"إيقاف", kbdHint:"نقرة = لمسة · عجلة = تمرير · كتابة = لوحة مفاتيح",
+  lblX:"س", lblY:"ص", tap:"نقرة", swipe:"سحب (س١,ص١ ← س٢,ص٢ · ملي ثانية)", typeText:"اكتب نصاً",
+  screenOff:"إطفاء الشاشة", listApps:"قائمة", browse:"تصفح", newFolder:"مجلد جديد", delete:"حذف",
+  battery:"بطارية", storage:"تخزين", temp:"حرارة", screenshot:"لقطة", info:"معلومات", reboot:"إعادة تشغيل",
+  taskName:"اسم المهمة", taskStep:"خطوة (نوع)", taskParams:"معاملات (JSON)", addStep:"إضافة خطوة",
+  clear:"تفريغ", runTask:"تشغيل على كل الأجهزة", refresh:"تحديث",
+  agent:"الوكيل", engine:"المحرك", relay:"المرحّل", version:"الإصدار",
+  devEmpty:"لا أجهزة بعد.<br>اشغل الوكيل، وصّل هاتفاً (USB) أو اقترن عبر Wi-Fi.<br>الهواتف التي عليها تطبيق الوكيل تظهر تلقائياً.",
+  connected:"متصل", offline:"غير متصل", pairing:"إقران…", pairFail:"فشل الإقران",
+};
+function t(k){ return S.lang==="ar" ? (I18N_AR[k] ?? k) : k; }
+function setLang(l){
+  S.lang = l;
+  document.documentElement.dir = l==="ar" ? "rtl" : "ltr";
+  document.documentElement.lang = l;
+  $("btnEn").classList.toggle("on", l==="en");
+  $("btnAr").classList.toggle("on", l==="ar");
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const k = el.getAttribute("data-i18n");
+    const v = t(k);
+    if (v && v!==k) el.innerHTML = v;
+  });
+  localStorage.setItem("pch3.lang", l);
+}
+$("btnEn").onclick = ()=>setLang("en");
+$("btnAr").onclick = ()=>setLang("ar");
+
+/* ---------- toast ---------- */
+let toastT = null;
+function toast(msg, kind=""){
+  const el = $("toast");
+  el.textContent = msg; el.className = "on " + kind;
+  clearTimeout(toastT); toastT = setTimeout(()=> el.className="", 2600);
+}
+
+/* ---------- API ---------- */
+async function api(method, path, body){
+  const headers = {"Content-Type":"application/json"};
+  if (S.token) headers["Authorization"] = "Bearer " + S.token;
+  const res = await fetch(S.base + path, {
+    method, headers, body: body!==undefined ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 401) { toast("401 — pair first", "bad"); throw new Error("401"); }
+  const txt = await res.text();
+  try { return JSON.parse(txt); } catch { return txt; }
+}
+const GET  = (p) => api("GET", p);
+const POST = (p, b) => api("POST", p, b===undefined?{}:b);
+
+/* ---------- connection ---------- */
+function setConn(state, label){
+  const pill = $("connPill");
+  pill.className = "conn-pill" + (state==="on"?" on":state==="warn"?" warn":"");
+  $("connText").textContent = label || (state==="on"?t("connected"):state==="warn"?"pairing":"offline");
+}
+async function connect(base, token){
+  S.base = base.replace(/\/+$/,"");
+  S.token = token || "";
+  setConn("warn");
+  try {
+    const h = await GET("/api/health");
+    if (h.version !== "3.0.0") toast("Agent version " + h.version, "");
+    const info = await GET("/api/agent/info");
+    S.info = info;
+    localStorage.setItem("pch3.base", S.base);
+    if (S.token) localStorage.setItem("pch3.token", S.token);
+    setConn("on");
+    $("ftAgent").textContent = info.machine + " · " + info.lan_ip + ":" + info.port;
+    $("ftEngine").textContent = info.scrcpy_server ? "scrcpy v5.1" : "adb only";
+    $("ftRelay").textContent = info.relay.connected ? "connected" : (info.relay.configured?"down":"off");
+    $("connModal").classList.remove("on");
+    toast("Connected to " + info.machine, "ok");
+    openEventsWS(); refresh(); pollLoop();
+  } catch(e) {
+    // 401 → offer pairing
+    if (String(e).includes("401")){ $("pairRow").style.display="block"; return; }
+    setConn("off"); toast("Unreachable: " + S.base, "bad");
+    throw e;
+  }
+}
+$("btnConnect").onclick = ()=> $("connModal").classList.add("on");
+$("btnCloseModal").onclick = ()=> $("connModal").classList.remove("on");
+$("btnGo").onclick = ()=> connect($("inUrl").value.trim(), $("inToken").value.trim());
+$("btnPairFlow").onclick = ()=>{ $("pairRow").style.display = $("pairRow").style.display==="none"?"block":"none"; };
+$("btnPairGo").onclick = async ()=>{
+  const code = $("inPair").value.trim();
+  if (!/^\d{6}$/.test(code)) return toast("6 digits", "bad");
+  const base = $("inUrl").value.trim();
+  S.base = base.replace(/\/+$/,"");
+  try{
+    const out = await POST("/api/pair", {code});
+    S.token = out.token;
+    localStorage.setItem("pch3.base", S.base);
+    localStorage.setItem("pch3.token", S.token);
+    toast("Paired ✔ scope=" + out.scope, "ok");
+    await connect(S.base, S.token);
+  }catch(e){ toast(t("pairFail"), "bad"); }
+};
+$("connPill").onclick = ()=> $("connModal").classList.add("on");
+
+/* ---------- LAN agent scan (UDP beacon via the Agent itself, or manual) ---- */
+$("btnAgents").onclick = async ()=>{
+  $("scanSpin").style.display="inline";
+  try{
+    const lan = await GET("/api/lan");
+    renderAgents([{
+      name:(S.info?S.info.machine:"this PC"),
+      host:lan.lan_ip, port:lan.port, version:"3.0.0", open:true, cur:true}]);
+    toast("Direct connection is the only cross-origin path; relay clients run on the same Agent HTTP surface.","");
+  } finally { $("scanSpin").style.display="none"; }
+};
+function renderAgents(list){
+  const box = $("agentsList");
+  box.innerHTML = "";
+  if (!list.length){ box.innerHTML = `<div class="hint">${t("scanIdle")}</div>`; return; }
+  for (const a of list){
+    const row = document.createElement("div");
+    row.className = "agent-row";
+    row.innerHTML = `<div><div class="nm">${a.name}${a.cur?" · "+t("connected"):""}</div>
+      <div class="meta">http://${a.host}:${a.port}</div></div>
+      <button class="go">→</button>`;
+    row.querySelector(".go").onclick = ()=>{
+      $("inUrl").value = `http://${a.host}:${a.port}`;
+      $("btnGo").click();
+    };
+    box.appendChild(row);
+  }
+}
+
+/* ---------- devices ---------- */
+async function refresh(){
+  if (!S.base) return;
+  try{
+    const d = await GET("/api/devices");
+    S.devices = d.devices || [];
+    $("statDevices").textContent = d.count;
+    $("statAgents").textContent = d.agents ?? 0;
+    const live = S.devices.filter(x=>x.screen_active).length;
+    $("statLive").textContent = live;
+    if (S.info) $("statUptime").textContent = Math.round((Date.now()/1000 - S.info.boot_id)) + "s";
+    renderDevices();
+    if (S.sel) syncSelected();
+  }catch(e){ /* transient */ }
+}
+function deviceIcon(d){
+  if (d.transport==="agent") return ["agent","🤖"];
+  if (d.transport==="wireless") return ["wifi","📶"];
+  return ["usb","🔌"];
+}
+function renderDevices(){
+  const box = $("devList");
+  box.innerHTML = "";
+  if (!S.devices.length){
+    box.innerHTML = `<div class="dev-empty">${t("devEmpty")}</div>`; return;
+  }
+  $("devCount").textContent = S.devices.length + " · " +
+    S.devices.filter(x=>x.state==="device").length + " online";
+  for (const d of S.devices){
+    const [cls, ico] = deviceIcon(d);
+    const el = document.createElement("div");
+    el.className = "dev-item" + (S.sel===d.serial?" sel":"");
+    el.dataset.serial = d.serial;
+    const live = d.screen_active;
+    const engine = d.screen_engine==="scrcpy";
+    el.innerHTML = `
+      <div class="ico ${cls}">${ico}</div>
+      <div class="bd">
+        <div class="nm">${d.model || d.serial}</div>
+        <div class="meta">${d.serial} · ${d.transport}${d.android_version?(" · Android "+d.android_version):""}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+        ${live?`<span class="badge ${engine?"scrcpy":"live"}">${engine?"scrcpy":"live"}</span>`:
+               `<span class="badge ${d.state==="device"?"off":""}">${d.state}</span>`}
+      </div>`;
+    el.onclick = ()=> selectDevice(d.serial);
+    box.appendChild(el);
+  }
+}
+function selectDevice(serial){
+  S.sel = serial;
+  renderDevices();
+  syncSelected();
+}
+function syncSelected(){
+  const d = S.devices.find(x=>x.serial===S.sel);
+  if (!d){ $("selTitle").textContent = t("noDevice"); return; }
+  $("selTitle").textContent = d.model || d.serial;
+  $("selMeta").textContent = d.serial + " · " + d.transport;
+  const eng = d.screen_engine;
+  const b = $("selEngine");
+  b.style.display = eng ? "inline-block" : "none";
+  b.textContent = eng || "";
+}
+
+/* ---------- events websocket ---------- */
+function openEventsWS(){
+  if (S.wsEvents) try{S.wsEvents.close();}catch{}
+  const url = S.base.replace(/^http/,"ws") + "/ws?token=" + encodeURIComponent(S.token);
+  try{
+    S.wsEvents = new WebSocket(url);
+    S.wsEvents.onmessage = (ev)=>{
+      let m; try{ m = JSON.parse(ev.data); }catch{ return; }
+      if (m.type==="scrcpy_started" || m.type==="scrcpy_stopped" ||
+          m.type==="session_started" || m.type==="session_stopped") refresh();
+      logEvent(m);
+    };
+    S.wsEvents.onopen = ()=> $("wsState").textContent = "WS ✓";
+    S.wsEvents.onclose = ()=> $("wsState").textContent = "WS ✕";
+  }catch(e){}
+}
+function logEvent(m){
+  const el = $("eventsLog");
+  const line = document.createElement("div");
+  const iso = new Date((m.ts||Date.now()/1000)*1000).toLocaleTimeString();
+  line.innerHTML = `<span class="t">${iso}</span> <span class="in">${m.type||"?"}</span> ${JSON.stringify(m.args||{})}`.slice(0,300);
+  el.appendChild(line);
+  while (el.childNodes.length>400) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+$("btnEventsRefresh").onclick = async ()=>{
+  const ev = await GET("/api/events?limit=100");
+  $("eventsLog").innerHTML = "";
+  (ev.events||[]).reverse().forEach(logEvent);
+};
+
+/* ---------- polling ---------- */
+let pollT = null;
+function pollLoop(){
+  if (pollT) clearInterval(pollT);
+  pollT = setInterval(refresh, 4000);
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach(tb=>{
+  tb.onclick = ()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+    document.querySelectorAll(".tabpane").forEach(x=>x.classList.remove("on"));
+    tb.classList.add("on");
+    $("pane-"+tb.dataset.tab).classList.add("on");
+  };
+});
+
+/* ============================================================
+   LIVE SCREEN — scrcpy H.264 over WebSocket + WebCodecs
+   ============================================================ */
+const scr = {
+  ws:null, decoder:null, keyQ:[], initing:false, w:0, h:0,
+  frames:0, lastFps:0, canvas:null, ctx:null, mode:null,
+};
+function openScreenWS(serial){
+  if (scr.ws) try{scr.ws.close();}catch{}
+  const url = S.base.replace(/^http/,"ws") +
+    `/ws/scrcpy?serial=${encodeURIComponent(serial)}&token=${encodeURIComponent(S.token)}`;
+  scr.ws = new WebSocket(url);
+  scr.ws.binaryType = "arraybuffer";
+  scr.ws.onmessage = onScreenFrame;
+  scr.ws.onclose = ()=> { if (scr.mode==="scrcpy") stopScreenUI(); };
+  scr.ws.onerror = ()=> {};
+}
+function onScreenFrame(ev){
+  const buf = new Uint8Array(ev.data);
+  if (buf.length < 5) return;
+  if (buf[0]===0x53 && buf[1]===0x43 && buf[2]===0x52){   // "SCR"
+    const flag = buf[3];
+    const payload = buf.subarray(4);
+    if (flag & 1){            // config packet = SPS/PPS → init decoder
+      initDecoder(payload);
+      return;
+    }
+    if (flag & 2){            // key frame
+      if (scr.decoder) scr.decoder.decode(new EncodedVideoChunk({
+        type:"key", timestamp:performance.now(), data:payload}));
+      scr.frames++;
+      return;
+    }
+    // delta frame
+    if (scr.decoder){
+      try{ scr.decoder.decode(new EncodedVideoChunk({
+        type:"delta", timestamp:performance.now(), data:payload})); }
+      catch(e){}
+      scr.frames++;
+    }
+    return;
+  }
+  // fallback engine: 4-byte BE length + PNG (mjpeg mode)
+  if (scr.mode==="adb-png"){
+    const dv = new DataView(buf.buffer);
+    const ln = dv.getUint32(0);
+    const blob = new Blob([buf.subarray(4,4+ln)], {type:"image/png"});
+    createImageBitmap(blob).then(bmp=>{
+      scr.canvas.width = bmp.width; scr.canvas.height = bmp.height;
+      scr.ctx.drawImage(bmp,0,0); bmp.close(); scr.frames++;
+    }).catch(()=>{});
+  }
+}
+async function initDecoder(configPayload){
+  // wrap SPS/PPS into avcC to feed WebCodecs
+  // SPS: 00 00 00 01 67 …, PPS: 00 00 00 01 68 …
+  const spsIdx = findStartCode(configPayload, 0);
+  const ppsIdx = findStartCode(configPayload, spsIdx+4);
+  const sps = configPayload.subarray(spsIdx+4, ppsIdx);
+  const pps = configPayload.subarray(ppsIdx+4);
+  const avcC = new Uint8Array(11 + sps.length + pps.length);
+  avcC.set([1, sps[1], sps[2], sps[3], 0xFC|3, 0xE0|1], 0);
+  avcC[6]=0xE0|1; avcC[7]=0; avcC[8]=1;
+  avcC[9]=(sps.length>>8)&0xFF; avcC[10]=sps.length&0xFF;
+  avcC.set(sps, 11);
+  avcC[11+sps.length]=1;
+  avcC.set(pps, 12+sps.length);
+  try{
+    scr.decoder = new VideoDecoder({
+      output:(frame)=>{
+        if (!scr.canvas){ scr.canvas = $("scrCanvas"); scr.ctx = scr.canvas.getContext("2d"); }
+        scr.canvas.width = frame.displayWidth;
+        scr.canvas.height = frame.displayHeight;
+        scr.ctx.drawImage(frame,0,0);
+        frame.close();
+        scr.frames++;
+      },
+      error:(e)=> console.warn("decoder:", e),
+    });
+    scr.decoder.configure({
+      codec:"avc1.42E01F",
+      description: avcC,
+      optimizeForLatency:true,
+    });
+    $("fpsTag").classList.add("on");
+    console.info("scrcpy decoder ready (avc1)");
+  }catch(e){
+    console.warn("WebCodecs unavailable:", e);
+    toast("WebCodecs unavailable — use Chrome/Edge 94+","bad");
+  }
+}
+function findStartCode(buf, from){
+  for (let i=from;i<buf.length-4;i++){
+    if (buf[i]===0 && buf[i+1]===0 && (buf[i+2]===1 || (buf[i+2]===0&&buf[i+3]===1)))
+      return buf[i+2]===1 ? i : i+1;
+  }
+  return -1;
+}
+function stopScreenUI(){
+  $("scrCanvas").style.display="none";
+  $("screenIdle").style.display="grid";
+  $("fpsTag").classList.remove("on");
+  if (scr.decoder){ try{scr.decoder.close();}catch{} scr.decoder=null; }
+  scr.mode = null;
+}
+async function startScreen(){
+  if (!S.sel) return toast("select a device","");
+  const q = $("selQuality").value;
+  try{
+    const out = await POST(`/api/scrcpy/${encodeURIComponent(S.sel)}/start`,
+                            {quality:q});
+    scr.mode = "scrcpy";
+    $("screenIdle").style.display="none";
+    $("scrCanvas").style.display="block";
+    scr.canvas = $("scrCanvas");
+    scr.ctx = scr.canvas.getContext("2d");
+    scr.frames = 0; scr.lastFps = Date.now();
+    openScreenWS(S.sel);
+    openInputWS();
+    toast(`scrcpy ${out.width}×${out.height} @ ${out.bitrate/1e6}Mb/s`,"ok");
+    refresh();
+  }catch(e){
+    // fallback: ADB mirror (agent phones / no-dev-options devices)
+    try{
+      await POST(`/api/devices/${encodeURIComponent(S.sel)}/screen/start`,
+                 {engine:"adb", mode:"mjpeg", quality:q});
+      scr.mode = "adb-png";
+      $("screenIdle").style.display="none";
+      $("scrCanvas").style.display="block";
+      scr.canvas = $("scrCanvas"); scr.ctx = scr.canvas.getContext("2d");
+      openStreamWS(S.sel);
+      openInputWS();
+      toast("ADB mirror mode (fallback)","ok");
+      refresh();
+    }catch(e2){
+      toast("start failed: "+(e2.message||e.message||e2),"bad");
+    }
+  }
+}
+function openStreamWS(serial){
+  // v2 mirror engine relay: binary frames (H264 raw or len+PNG)
+  if (scr.ws) try{scr.ws.close();}catch{}
+  const url = S.base.replace(/^http/,"ws") +
+    `/ws/stream?serial=${encodeURIComponent(serial)}&token=${encodeURIComponent(S.token)}`;
+  scr.ws = new WebSocket(url);
+  scr.ws.binaryType = "arraybuffer";
+  scr.ws.onmessage = onScreenFrame;
+}
+async function stopScreen(){
+  if (!S.sel) return;
+  try{ await POST(`/api/scrcpy/${encodeURIComponent(S.sel)}/stop`); }catch{}
+  try{ await POST(`/api/devices/${encodeURIComponent(S.sel)}/screen/stop`); }catch{}
+  if (scr.ws) try{scr.ws.close();}catch{}
+  stopScreenUI();
+  refresh();
+}
+$("btnScreenStart").onclick = startScreen;
+$("btnScreenStop").onclick = stopScreen;
+$("btnRotate").onclick = ()=> input({action:"key", name:"power"}).then(()=>refresh());
+$("btnNotif").onclick = ()=> input({action:"key", name:"notifications"});
+$("btnCollapsePanels").onclick = ()=> POST(`/api/scrcpy/${S.sel}/start`,{quality:$("selQuality").value}).catch(()=>{});
+
+/* ---------- input channel (tap/swipe/text/keys → device) ---------- */
+function openInputWS(){
+  if (S.wsInput) try{S.wsInput.close();}catch{}
+  const url = S.base.replace(/^http/,"ws") +
+    `/ws/input?token=${encodeURIComponent(S.token)}`;
+  S.wsInput = new WebSocket(url);
+}
+async function input(msg){
+  msg.serial = msg.serial || S.sel;
+  if (!msg.serial) return;
+  if (S.wsInput && S.wsInput.readyState===1){
+    S.wsInput.send(JSON.stringify(msg));
+  } else {
+    // REST fallback per action (identical semantics server-side)
+    if (msg.action==="tap") await POST(`/api/device/${msg.serial}/tap`,{x:msg.x,y:msg.y});
+    else if (msg.action==="text") await POST(`/api/device/${msg.serial}/text`,{text:msg.text});
+    else if (msg.action==="key") await POST(`/api/device/${msg.serial}/key`,{keycode:msg.keycode});
+    else if (msg.action==="swipe") await POST(`/api/device/${msg.serial}/swipe`,msg);
+  }
+  ctlLog(`${msg.action} ${JSON.stringify(msg).slice(0,90)}`);
+}
+function ctlLog(line, cls=""){
+  const el = $("ctlLog");
+  const d = document.createElement("div");
+  if (typeof line==="string") d.textContent = line;
+  d.className = cls;
+  el.appendChild(d);
+  while (el.childNodes.length>300) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+/* mouse/touch on the canvas → inject_touch on the scrcpy session */
+function canvasPos(ev){
+  const r = $("scrCanvas").getBoundingClientRect();
+  const cx = (ev.clientX - r.left) / r.width;
+  const cy = (ev.clientY - r.top) / r.height;
+  // map to device coords using canvas size (decoder updates it)
+  const W = $("scrCanvas").width || 1080, H = $("scrCanvas").height || 1920;
+  return [Math.round(cx*W), Math.round(cy*H)];
+}
+let dragStart = null;
+$("scrCanvas").addEventListener("pointerdown", (ev)=>{
+  if (!S.sel) return;
+  const [x,y] = canvasPos(ev);
+  dragStart = {x,y,t:Date.now()};
+  input({action:"tap", x, y, _down:true});   // server: scrcpy inject_touch down+up on tap
+});
+$("scrCanvas").addEventListener("pointerup", (ev)=>{
+  if (!dragStart || !S.sel) return;
+  const [x,y] = canvasPos(ev);
+  if (Math.hypot(x-dragStart.x, y-dragStart.y) > 24){
+    input({action:"swipe", x1:dragStart.x, y1:dragStart.y, x2:x, y2:y,
+           duration:Math.min(600, Date.now()-dragStart.t)});
+  }
+  dragStart = null;
+});
+$("scrCanvas").addEventListener("wheel", (ev)=>{
+  if (!S.sel) return;
+  ev.preventDefault();
+  const [x,y] = canvasPos(ev);
+  const dy = ev.deltaY>0 ? 1 : -1;
+  input({action:"scroll", x, y, dy});
+}, {passive:false});
+$("scrCanvas").addEventListener("keydown", (ev)=>{
+  if (!S.sel) return;
+  if (ev.key==="Backspace") { input({action:"key", keycode:67}); ev.preventDefault(); }
+  else if (ev.key==="Enter") { input({action:"key", keycode:66}); ev.preventDefault(); }
+  else if (ev.key.length===1){ input({action:"text", text:ev.key}); ev.preventDefault(); }
+});
+
+/* control tab */
+$("btnTap").onclick = ()=> input({action:"tap", x:+$("inX").value, y:+$("inY").value});
+$("btnSwipe").onclick = ()=> input({action:"swipe", x1:+$("inX1").value, y1:+$("inY1").value,
+  x2:+$("inX2").value, y2:+$("inY2").value, duration:+$("inDur").value||300});
+$("btnType").onclick = ()=> input({action:"text", text:$("inType").value});
+$("btnScreenOff").onclick = async ()=>{
+  await POST(`/api/devices/${S.sel}/system/screen`, {state:"off"}); toast("screen off","");
+};
+document.querySelectorAll("[data-k]").forEach(b=>{
+  b.onclick = ()=> input({action:"key", name:b.dataset.k});
+});
+
+/* bulk */
+$("btnBulkStart").onclick = async ()=>{
+  const serials = S.devices.filter(d=>d.state==="device").map(d=>d.serial);
+  if (!serials.length) return;
+  await POST("/api/sessions/scrcpy/bulk", {serials, quality:$("selQuality").value});
+  toast(`live on ${serials.length}`,"ok"); refresh();
+};
+$("btnBulkStop").onclick = async ()=>{
+  for (const d of S.devices){
+    if (d.screen_active){
+      try{ await POST(`/api/scrcpy/${d.serial}/stop`); }catch{}
+      try{ await POST(`/api/devices/${d.serial}/screen/stop`); }catch{}
+    }
+  }
+  toast("stopped all","ok"); refresh();
+};
+$("btnHomeAll").onclick = async ()=>{
+  for (const d of S.devices.filter(x=>x.state==="device"))
+    try{ await POST(`/api/device/${d.serial}/key`, {keycode:3}); }catch{}
+  toast("home on all","ok");
+};
+
+/* fps meter */
+setInterval(()=>{
+  if (scr.mode){
+    const now = Date.now();
+    const fps = Math.round(scr.frames*1000/(now-scr.lastFps||1));
+    $("fpsTag").textContent = fps + " fps";
+    scr.frames = 0; scr.lastFps = now;
+  }
+}, 1000);
+
+/* ============================================================
+   APPS
+   ============================================================ */
+$("btnListApps").onclick = async ()=>{
+  if (!S.sel) return;
+  const out = await GET(`/api/device/${S.sel}/apps`);
+  const tb = $("appsBody"); tb.innerHTML = "";
+  (out.apps||[]).slice(0,400).forEach(a=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><code>${a.package}</code></td><td><code style="color:var(--dim2)">${a.apk_path.slice(0,48)}</code></td>`;
+    tr.style.cursor = "pointer";
+    tr.onclick = ()=>{ $("inPkg").value = a.package; };
+    tb.appendChild(tr);
+  });
+  toast(`${out.count} apps`,"");
+};
+$("btnAppStart").onclick = ()=> S.sel && POST(`/api/device/${S.sel}/app/start`,{package:$("inPkg").value}).then(()=>toast("started","ok")).catch(e=>toast(e.message||e,"bad"));
+$("btnAppStop").onclick  = ()=> S.sel && POST(`/api/device/${S.sel}/app/stop`,{package:$("inPkg").value}).then(()=>toast("stopped","ok")).catch(e=>toast(e.message||e,"bad"));
+
+/* ============================================================
+   FILES
+   ============================================================ */
+async function browse(){
+  if (!S.sel) return;
+  const out = await GET(`/api/devices/${S.sel}/files?path=${encodeURIComponent($("inPath").value||"/sdcard")}`);
+  $("inPath").value = out.path;
+  const tb = $("filesBody"); tb.innerHTML = "";
+  (out.entries||[]).forEach(f=>{
+    const tr = document.createElement("tr");
+    const nm = f.directory ? `📁 ${f.name}` : `📄 ${f.name}`;
+    tr.innerHTML = `<td>${nm}</td><td>${f.directory?"—":(f.size+" B")}</td>
+      <td>${f.directory?'<button class="btn ghost sm">open</button>':
+        `<button class="btn ghost" data-open="${f.name}">open</button>`}</td>`;
+    if (f.directory) tr.onclick = ()=>{ $("inPath").value = out.path==="/"?"":"/sdcard" && (out.path.replace(/\/$/,"") + "/" + f.name); browse(); };
+    tb.appendChild(tr);
+  });
+  if (!(out.entries||[]).length) tb.innerHTML = `<tr><td colspan="3" style="color:var(--dim2)">empty</td></tr>`;
+}
+$("btnFiles").onclick = browse;
+$("btnMkdir").onclick = ()=> S.sel && POST(`/api/devices/${S.sel}/files/mkdir`,{path:$("inPath").value}).then(()=>{toast("created","ok");browse();});
+$("btnRm").onclick = ()=> {
+  if (!S.sel || !confirm("delete " + $("inPath").value + "?")) return;
+  POST(`/api/devices/${S.sel}/files/delete`,{path:$("inPath").value}).then(()=>{toast("deleted","ok");browse();});
+};
+
+/* ============================================================
+   SHELL
+   ============================================================ */
+$("btnCmd").onclick = async ()=>{
+  if (!S.sel) return;
+  const el = $("shellOut");
+  el.innerHTML += `<div class="in">$ ${$("inCmd").value}</div>`;
+  try{
+    const out = await POST(`/api/device/${S.sel}/shell`,{command:$("inCmd").value});
+    el.innerHTML += `<div class="ok">${String(out.output).slice(0,4000)}</div>`;
+  }catch(e){
+    el.innerHTML += `<div class="er">${e.message||e}</div>`;
+  }
+  el.scrollTop = el.scrollHeight;
+};
+
+/* ============================================================
+   SYSTEM
+   ============================================================ */
+function sysRow(k,v){ return `<tr><td style="color:var(--dim)">${k}</td><td>${v}</td></tr>`; }
+$("btnBattery").onclick = async ()=>{
+  if (!S.sel) return;
+  const out = await POST(`/api/device/${S.sel}/battery`);
+  $("sysBody").innerHTML = Object.entries(out.battery||{}).map(([k,v])=>sysRow(k,v)).join("");
+};
+$("btnStorage").onclick = async ()=>{
+  const out = await GET(`/api/devices/${S.sel}/system/storage`);
+  $("sysBody").innerHTML = `<tr><td colspan="2"><code style="direction:ltr;display:block;white-space:pre-wrap">${out.raw||""}</code></td></tr>`;
+};
+$("btnTemp").onclick = async ()=>{
+  const out = await GET(`/api/devices/${S.sel}/system/temperature`);
+  $("sysBody").innerHTML = sysRow("temperature", out.temperature_c + " °C");
+};
+$("btnShot").onclick = async ()=>{
+  if (!S.sel) return;
+  const out = await GET(`/api/device/${S.sel}/screenshot`);
+  const img = $("shotImg");
+  img.src = "data:image/png;base64," + out.image_base64;
+  img.style.display = "inline-block";
+  toast(`${(out.size/1024).toFixed(0)} KB`,"ok");
+};
+$("btnInfo").onclick = async ()=>{
+  const out = await GET(`/api/device/${S.sel}/info`);
+  const rows = Object.entries(out.info||{}).filter(([k])=>
+    ["ro.product.model","ro.product.brand","ro.build.version.release",
+     "ro.build.version.sdk","ro.product.cpu.abi","ro.serialno",
+     "ro.build.display.id","ro.build.date"].includes(k));
+  $("sysBody").innerHTML = rows.map(([k,v])=>sysRow(k,v)).join("") || "<tr><td>—</td></tr>";
+};
+$("btnReboot").onclick = ()=>{
+  if (!S.sel || !confirm("reboot " + S.sel + "?")) return;
+  POST(`/api/devices/${S.sel}/system/reboot`).then(()=>toast("rebooting","ok"));
+};
+
+/* ============================================================
+   TASKS
+   ============================================================ */
+$("btnTaskAdd").onclick = ()=>{
+  const kind = $("selStepKind").value;
+  let params = {};
+  try{ params = JSON.parse($("inTaskParams").value||"{}"); }catch{ return toast("params must be JSON","bad"); }
+  S.taskSteps.push({kind, ...params});
+  renderTaskSteps();
+};
+$("btnTaskClear").onclick = ()=>{ S.taskSteps=[]; renderTaskSteps(); };
+function renderTaskSteps(){
+  const el = $("taskSteps");
+  el.innerHTML = S.taskSteps.map((s,i)=>`${i+1}. ${s.kind} ${JSON.stringify(s)}`).join("\n") || "// steps…";
+}
+$("btnTaskRun").onclick = async ()=>{
+  if (!S.taskSteps.length) return toast("add steps first","");
+  const serials = S.devices.filter(d=>d.state==="device").map(d=>d.serial);
+  if (!serials.length) return toast("no devices","");
+  const out = await POST("/api/tasks", {name:$("inTaskName").value||"task", serials, steps:S.taskSteps});
+  toast(`task ${out.task_id} queued`,"ok");
+  setTimeout(loadTasks, 800);
+};
+async function loadTasks(){
+  try{
+    const out = await GET("/api/tasks");
+    const tb = $("tasksBody"); tb.innerHTML="";
+    (out.tasks||[]).slice(-15).reverse().forEach(tk=>{
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><code>${tk.id.slice(0,8)}</code></td><td>${tk.name}</td><td>${tk.status}</td>
+        <td><button class="btn ghost" data-t="${tk.id}">view</button></td>`;
+      tr.querySelector("button").onclick = async ()=>{
+        const d = await GET(`/api/tasks/${tk.id}`);
+        toast(JSON.stringify(d).slice(0,180),"");
+      };
+      tb.appendChild(tr);
+    });
+  }catch{}
+}
+document.querySelector('[data-tab="tasks"]').addEventListener("click", loadTasks);
+
+/* ============================================================
+   INIT
+   ============================================================ */
+(async function init(){
+  setLang(localStorage.getItem("pch3.lang") ||
+          (navigator.language||"en").startsWith("ar") ? "ar" : "en");
+  const savedBase = localStorage.getItem("pch3.base");
+  const savedTok  = localStorage.getItem("pch3.token");
+  if (savedBase){
+    $("inUrl").value = savedBase;
+    $("inToken").value = savedTok || "";
+    try{ await connect(savedBase, savedTok); }
+    catch{ setConn("off"); $("connModal").classList.add("on"); }
+  } else {
+    // default to the LAN page if served by the Agent itself
+    if (location.protocol.startsWith("http") && !location.port && location.pathname.includes("/dashboard")){
+      // github pages: open modal
+      $("connModal").classList.add("on");
+    } else if (location.protocol.startsWith("http")) {
+      $("inUrl").value = location.origin;
+      connect(location.origin, "");
+    } else { $("connModal").classList.add("on"); }
+  }
+  setInterval(()=>{ if (S.base && S.info) GET("/api/agent/info").then(i=>{
+    $("ftRelay").textContent = i.relay.connected ? "connected" : (i.relay.configured?"down":"off");
+  }).catch(()=>{}); }, 6000);
+})();
+</script>
+</body>
+</html>
