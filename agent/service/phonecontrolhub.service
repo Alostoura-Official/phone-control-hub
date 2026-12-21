@@ -1,0 +1,21 @@
+[Unit]
+Description=Phone Control Hub Agent v3 (background service)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# repo root is two levels up from this file's usual install location:
+# /opt/phone-control-hub/agent/service/phonecontrolhub.service
+WorkingDirectory=/opt/phone-control-hub
+ExecStart=/usr/bin/python3 /opt/phone-control-hub/agent/agent_server.py --port 8443
+Restart=on-failure
+RestartSec=4
+User=root
+# hardening
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

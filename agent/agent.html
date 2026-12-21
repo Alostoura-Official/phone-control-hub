@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Control Hub — Agent</title>
+<style>
+  :root{--bg:#0b0f1a;--card:rgba(255,255,255,.05);--acc:#22d3ee;--acc2:#a78bfa;--ok:#34d399;--bad:#f87171;--txt:#e6edf7;--dim:#8b94a7}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:linear-gradient(160deg,#0b0f1a,#131a2b 60%,#0b0f1a);color:var(--txt);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 14px}
+  .wrap{width:100%;max-width:560px}
+  h1{font-size:1.25rem;display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:4px}
+  .tag{color:var(--dim);font-size:.8rem;text-align:center;margin-bottom:18px}
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px;margin-bottom:14px;backdrop-filter:blur(10px)}
+  label{display:block;font-size:.75rem;color:var(--dim);margin-bottom:6px}
+  input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);color:var(--txt);font-size:16px}
+  input:focus{outline:none;border-color:var(--acc)}
+  .row{display:flex;gap:10px;align-items:flex-end}
+  .row>div{flex:1}
+  button{padding:11px 18px;border-radius:10px;border:1px solid transparent;font-weight:600;font-size:.9rem;cursor:pointer;transition:.2s}
+  .primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04121a}
+  .primary:disabled{opacity:.5;cursor:not-allowed}
+  .ghost{background:transparent;color:var(--txt);border-color:rgba(255,255,255,.15)}
+  .status{display:flex;align-items:center;gap:8px;font-size:.85rem}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);transition:.3s}
+  .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  #log{font-family:ui-monospace,monospace;font-size:.72rem;color:var(--dim);max-height:180px;overflow-y:auto;line-height:1.7;direction:ltr;text-align:left}
+  #log .ok{color:var(--ok)} #log .er{color:var(--bad)}
+  .hint{font-size:.75rem;color:var(--dim);line-height:1.8}
+  .hint code{background:rgba(0,0,0,.4);padding:1px 6px;border-radius:5px;direction:ltr;display:inline-block}
+  .qr{display:flex;justify-content:center;padding:8px;background:#fff;border-radius:12px;width:fit-content;margin:0 auto}
+  .bignum{font-size:2rem;font-weight:700;text-align:center;color:var(--acc);letter-spacing:.2em;direction:ltr}
+  @media(max-width:640px){h1{font-size:1.1rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📱 <span>Phone Control Hub — Agent</span></h1>
+  <p class="tag" id="tagline">شغّل هذا التطبيق على الهاتف المُراد التحكم به — لا يحتاج خيارات المطورين ولا USB</p>
+
+  <div class="card">
+    <div class="status"><span class="dot" id="dot"></span><span id="connTxt">غير متصل</span><span id="hbTxt" style="color:var(--dim);font-size:.75rem;margin-inline-start:auto"></span></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>عنوان الخادم</label>
+        <input id="inUrl" type="text" placeholder="http://192.168.1.20:8080">
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label>الرمز (إن وجد)</label><input id="inToken" type="password" placeholder="mysecret"></div>
+      <button class="primary" id="btnConnect" style="white-space:nowrap">اتصال</button>
+    </div>
+    <p class="hint" style="margin-top:10px" id="scanHint">
+      امسح رمز QR من لوحة التحكم لتعبئة العنوان تلقائياً، أو أدخله يدوياً. يجب أن يكون الهاتف على نفس شبكة الخادم.
+    </p>
+    <div id="qrBox" style="display:none;margin-top:12px">
+      <div class="qr"><canvas id="qrCanvas"></canvas></div>
+      <p class="hint" style="text-align:center;margin-top:8px">اعرض هذا الرمز للهاتف الآخر لمسحه، أو امسح رمز الخادم من لوحة التحكم</p>
+    </div>
+  </div>
+
+  <div class="card" id="accessCard" style="display:none">
+    <h2 style="font-size:.9rem;margin-bottom:8px">♿ تفعيل صلاحية التحكم</h2>
+    <p class="hint" style="margin-bottom:10px">
+      يرجح المتصفح تشغيل هذه الصفحة داخل تطبيق العميل (APK) الذي يملك صلاحية AccessibilityService.
+      إذا فتحتها في متصفح عادي فستعمل صلاحيات محدودة فقط (المعلومات والمراقبة).
+    </p>
+    <button class="ghost" id="btnTestAccess">اختبار الصلاحيات</button>
+    <p class="hint" id="accessResult" style="margin-top:8px"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:.9rem;margin-bottom:8px">📋 السجل</h2>
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <p class="hint" id="howTitle"><b>كيف يعمل؟</b></p>
+    <p class="hint" style="margin-top:6px" id="howBody">
+      ① ثبّت تطبيق الوكيل على الهاتف المستهدف ← ② افتحه وأدخل عنوان الخادم ←
+      ③ سيظهر الهاتف فوراً في قائمة أجهزة لوحة التحكم ← ④ تحكم كامل من اللوحة:
+      نقر، سحب، كتابة، أزرار، تطبيقات، لقطات شاشة — كل ذلك عبر صلاحية الوصول،
+      بدون تصحيح USB وبدون خيارات المطورين.
+    </p>
+  </div>
+</div>
+
+<script src="/assets/qr.js"></script>
+<script>
+"use strict";
+/* Phone Control Hub — Agent page.
+ * Runs on the TARGET phone. Connects to the control server over
+ * WebSocket (/ws/agent), receives control commands and executes them
+ * through the native bridge (window.PchAgent) when packaged inside the
+ * agent APK, or reports read-only info in a plain browser. */
+const $ = id => document.getElementById(id);
+const S = { ws: null, base: "", token: "", agentId: "", connected: false,
+            hbTimer: null, seq: 0 };
+let lang = "ar";
+
+const I18N = {
+  en: {
+    tagline: "Run this on the phone TO BE CONTROLLED — no developer options, no USB",
+    offline: "Offline", online: "Connected", connect: "Connect",
+    serverUrl: "Server URL", token: "Token (if any)",
+    scanHint: "Scan the QR from the dashboard to fill the address, or type it. The phone must be on the same network as the server.",
+    howBody: "① Install the agent app on the target phone ← ② Open it and enter the server address ← ③ The phone appears instantly in the dashboard device list ← ④ Full control from the dashboard: tap, swipe, type, keys, apps, screenshots — all via the Accessibility permission, no USB debugging, no developer options.",
+    howTitle: "How it works", log: "Log", access: "Accessibility permission",
+    hb: "heartbeat", sent: "Connected — waiting for commands",
+    fail: "Connection failed"
+  },
+  ar: {}
+};
+
+function log(msg, cls){
+  const el = document.createElement("div");
+  el.className = cls || "";
+  el.textContent = new Date().toLocaleTimeString() + "  " + msg;
+  $("log").appendChild(el);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+/* URL params: ?server=http://ip:port&token=…&lang=en (set by the QR / APK) */
+(function parseParams(){
+  const q = new URLSearchParams(location.search);
+  const server = q.get("server") || q.get("s");
+  const token = q.get("token") || q.get("t");
+  if (server) $("inUrl").value = server;
+  if (token) $("inToken").value = token;
+  if (q.get("lang") === "en") lang = "en";
+  const saved = localStorage.getItem("pch-agent-url");
+  if (!server && saved) $("inUrl").value = saved;
+})();
+
+function applyLang(){
+  if (lang !== "en") return;
+  document.documentElement.dir = "ltr";
+  document.documentElement.lang = "en";
+  const t = I18N.en;
+  $("tagline").textContent = t.tagline;
+  $("connTxt").textContent = t.offline;
+  $("btnConnect").textContent = t.connect;
+  document.querySelectorAll("label")[0].textContent = t.serverUrl;
+  document.querySelectorAll("label")[1].textContent = t.token;
+  $("scanHint").textContent = t.scanHint;
+  $("howTitle").innerHTML = "<b>" + t.howTitle + "</b>";
+  $("howBody").textContent = t.howBody;
+}
+applyLang();
+
+/* ---------- connect ---------- */
+$("btnConnect").onclick = () => {
+  if (S.connected){ disconnect(); return; }
+  const base = $("inUrl").value.trim().replace(/\/+$/, "");
+  if (!/^https?:\/\/.+/.test(base)){
+    log("✖ " + (lang === "en" ? "invalid URL" : "عنوان غير صالح"), "er");
+    return;
+  }
+  S.base = base;
+  S.token = $("inToken").value.trim();
+  S.agentId = "phone-" + Math.random().toString(36).slice(2, 8);
+  localStorage.setItem("pch-agent-url", base);
+  connectWs();
+};
+
+function connectWs(){
+  const proto = S.base.startsWith("https") ? "wss" : "ws";
+  const url = proto + "://" + S.base.replace(/^https?:\/\//, "") +
+              "/ws/agent" + (S.token ? "?token=" + encodeURIComponent(S.token) : "");
+  log("→ " + url);
+  try { S.ws = new WebSocket(url); } catch (e){ log("✖ " + e.message, "er"); return; }
+
+  S.ws.onopen = () => {
+    /* register with device info gathered from the native bridge (APK) or heuristics */
+    const info = collectInfo();
+    S.ws.send(JSON.stringify({ type: "register", agent_id: S.agentId, info }));
+    S.connected = true;
+    $("dot").classList.add("on");
+    $("connTxt").textContent = lang === "en" ? "Connected" : "متصل";
+    $("btnConnect").textContent = lang === "en" ? "Disconnect" : "قطع الاتصال";
+    log("✓ " + (lang === "en" ? "connected — waiting for commands" : "متصل — بانتظار الأوامر"), "ok");
+    S.hbTimer = setInterval(() => {
+      if (S.ws && S.ws.readyState === 1)
+        S.ws.send(JSON.stringify({ type: "heartbeat" }));
+    }, 5000);
+    $("accessCard").style.display = "";
+  };
+  S.ws.onmessage = ev => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.type === "commands" && Array.isArray(msg.items))
+      msg.items.forEach(runCommand);
+  };
+  S.ws.onclose = () => {
+    const was = S.connected;
+    S.connected = false;
+    $("dot").classList.remove("on");
+    $("connTxt").textContent = lang === "en" ? "Offline" : "غير متصل";
+    $("btnConnect").textContent = lang === "en" ? "Connect" : "اتصال";
+    if (S.hbTimer) clearInterval(S.hbTimer);
+    if (was) log(lang === "en" ? "disconnected" : "انقطع الاتصال", "er");
+  };
+  S.ws.onerror = () => log("✖ " + (lang === "en" ? "connection failed" : "فشل الاتصال"), "er");
+};
+
+function disconnect(){
+  if (S.hbTimer) clearInterval(S.hbTimer);
+  if (S.ws) try { S.ws.close(); } catch {}
+}
+
+/* ---------- device info ---------- */
+function collectInfo(){
+  const info = {
+    model: "Browser",
+    brand: navigator.vendor || "",
+    android_version: "",
+    screen: screen.width + "x" + screen.height,
+    ua: navigator.userAgent.slice(0, 120),
+    battery: null
+  };
+  if (window.PchAgent && PchAgent.getInfo){
+    try { Object.assign(info, JSON.parse(PchAgent.getInfo())); } catch {}
+  }
+  const m = navigator.userAgent.match(/Android\s([\d.]+)/);
+  if (m) info.android_version = m[1];
+  if (navigator.getBattery){
+    navigator.getBattery().then(b => { info.battery = Math.round(b.level * 100); });
+  } else if (navigator.getBattery === undefined && navigator.battery){
+    info.battery = Math.round(navigator.battery.level * 100);
+  }
+  return info;
+}
+
+/* ---------- command execution ---------- */
+function runCommand(cmd){
+  const seq = cmd.seq;
+  const done = (ok, data, error) => {
+    if (S.ws && S.ws.readyState === 1)
+      S.ws.send(JSON.stringify({ type: "result", seq, ok, data: data || {}, error }));
+  };
+  log("⟵ " + cmd.action + " " + JSON.stringify(cmd.params || {}));
+
+  /* native bridge (inside the agent APK) */
+  if (window.PchAgent && PchAgent.exec){
+    try {
+      const res = PchAgent.exec(JSON.stringify({ action: cmd.action, params: cmd.params || {} }));
+      const parsed = JSON.parse(res);
+      done(parsed.ok !== false, parsed.data, parsed.error);
+    } catch (e){ done(false, null, String(e)); }
+    return;
+  }
+  /* plain browser: report capability (read-only mode) */
+  done(false, null, "browser mode: install the agent APK for full control");
+}
+
+/* ---------- accessibility test ---------- */
+$("btnTestAccess").onclick = () => {
+  if (window.PchAgent && PchAgent.getInfo){
+    try {
+      const info = JSON.parse(PchAgent.getInfo());
+      $("accessResult").textContent = "✓ " + JSON.stringify(info);
+      return;
+    } catch {}
+  }
+  $("accessResult").textContent = lang === "en"
+    ? "✖ native bridge not available — this page is running in a plain browser"
+    : "✖ الجسر الأصلي غير متوفر — الصفحة تعمل في متصفح عادي";
+};
+
+/* ---------- QR: show this phone's setup for quick sharing ---------- */
+(function qr(){
+  if (typeof PCHqr === "undefined") return;
+  $("qrBox").style.display = "";
+  const draw = () => {
+    const base = $("inUrl").value.trim() || "http://192.168.1.20:8080";
+    try { PCHqr.draw($("qrCanvas"), base, 180); } catch {}
+  };
+  draw();
+  $("inUrl").addEventListener("change", draw);
+})();
+</script>
+</body>
+</html>
