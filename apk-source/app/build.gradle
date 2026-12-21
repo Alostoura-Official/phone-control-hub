@@ -1,0 +1,33 @@
+// Phone Control Hub — app module build file (Gradle workflows)
+// The offline builder (tools/build_apk.sh) mirrors these settings.
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.alostoura.phonecontrolhub'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.alostoura.phonecontrolhub"
+        minSdk 24
+        targetSdk 34
+        versionCode 3
+        versionName "2.1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    // the web UI is bundled as assets, then extracted at first run
+    sourceSets {
+        main {
+            assets.srcDirs = ['assets']
+        }
+    }
+}
+
+dependencies {
+    // no external dependencies — the app is a self-contained WebView shell
+}
